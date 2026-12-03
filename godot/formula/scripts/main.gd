@@ -10,7 +10,7 @@ const QCAL := 1.012       # profile lap time -> a clean lap (tests/lap_probe.gd)
 var career := Career.new()
 var has_save := false
 var settings := {"line": "full", "abs": true, "tc": true, "steer": true, "length": "normal",
-	"zoom": "normal", "sound": true, "rivals": "easy"}
+	"zoom": "normal", "sound": true, "rivals": "easy", "graphics": "high"}
 var race: Race
 var hud: RaceHud
 var menus: Menus
@@ -19,9 +19,14 @@ var menu_layer: CanvasLayer
 var weekend := {}
 var state := "title"
 var snd := {}
-var engine: AudioStreamPlayer
-var engine2: AudioStreamPlayer
-var squeal: AudioStreamPlayer
+const ENGINE_RPM := [4500.0, 7500.0, 9500.0, 11500.0, 13500.0]
+var engine_layers: Array = []     # your engine: one loop per rev range
+var others: Array = []            # the two nearest other cars
+var loops := {}                   # wind, gravel, grass, kerb, squeal, crowd
+var engine_bus := -1
+var _last_gear := 1
+var _pop_t := 0.0
+var _last_thr := 0.0
 var pool: Array = []
 var rng := RandomNumberGenerator.new()
 
@@ -32,6 +37,8 @@ var test_screen := ""
 var frame := 0
 var warmup := 0.0
 var test_bot := false
+var test_track := -1
+var test_autodrive := false
 var sim_races := 0
 
 
@@ -72,10 +79,18 @@ func _parse_args() -> void:
 			warmup = float(a.substr(9))
 		elif a == "--bot":
 			test_bot = true
+		elif a == "--autodrive":
+			test_autodrive = true
+		elif a == "--low":
+			settings["graphics"] = "low"
 		elif a.begins_with("--sim="):
 			sim_races = int(a.substr(6))
 		elif a == "--touch":
 			settings["force_touch"] = true
+		elif a.begins_with("--seed="):
+			rng.seed = int(a.substr(7))
+		elif a.begins_with("--track="):
+			test_track = int(a.substr(8))
 
 
 func _setup_input() -> void:
@@ -175,30 +190,46 @@ func feedback(where: String) -> void:
 # --- sound --------------------------------------------------------------------
 
 func _setup_sound() -> void:
-	for n in ["engine", "squeal", "beep", "go", "gun", "bump", "click", "buy", "lap", "cheer"]:
+	var names := ["beep", "go", "gun", "bump", "click", "buy", "lap", "cheer", "pop0", "pop1", "pop2", "shift"]
+	var loop_names := ["wind", "gravel", "grass", "kerb", "squeal", "crowd"]
+	for r: float in ENGINE_RPM:
+		loop_names.append("eng_%d" % int(r))
+	for n in names + loop_names:
 		snd[n] = load("res://sfx/%s.wav" % n)
-	for n in ["engine", "squeal"]:
-		var s: AudioStreamWAV = snd[n]
-		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		s.loop_begin = 0
-		s.loop_end = int(s.get_length() * float(s.mix_rate))
-	engine = AudioStreamPlayer.new()
-	engine.stream = snd["engine"]
-	engine.volume_db = -80.0
-	add_child(engine)
-	engine2 = AudioStreamPlayer.new()
-	engine2.stream = snd["engine"]
-	engine2.volume_db = -80.0
-	add_child(engine2)
-	squeal = AudioStreamPlayer.new()
-	squeal.stream = snd["squeal"]
-	squeal.volume_db = -80.0
-	add_child(squeal)
-	for k in 8:
+	for n in loop_names:
+		var st: AudioStreamWAV = snd[n]
+		st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		st.loop_begin = 0
+		st.loop_end = int(st.get_length() * float(st.mix_rate))
+	# engines go through a low-pass that opens with the throttle
+	engine_bus = AudioServer.bus_count
+	AudioServer.add_bus(engine_bus)
+	AudioServer.set_bus_name(engine_bus, "Engine")
+	AudioServer.set_bus_send(engine_bus, "Master")
+	var lpf := AudioEffectLowPassFilter.new()
+	lpf.cutoff_hz = 6000.0
+	lpf.resonance = 0.6
+	AudioServer.add_bus_effect(engine_bus, lpf)
+	for r: float in ENGINE_RPM:
+		engine_layers.append(_loop_player(snd["eng_%d" % int(r)], "Engine"))
+	for k in 2:
+		others.append(_loop_player(snd["eng_9500"], "Master"))
+	for n in ["wind", "gravel", "grass", "kerb", "squeal", "crowd"]:
+		loops[n] = _loop_player(snd[n], "Master")
+	for k in 10:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		pool.append(p)
 	_apply_sound()
+
+
+func _loop_player(stream: AudioStream, bus: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = stream
+	p.volume_db = -80.0
+	p.bus = bus
+	add_child(p)
+	return p
 
 
 func _apply_sound() -> void:
@@ -215,44 +246,114 @@ func sfx_play(n: String, vol := 0.0, pitch := 1.0) -> void:
 			return
 
 
+func _all_loops() -> Array:
+	return engine_layers + others + loops.values()
+
+
+## Volume that moves smoothly (dB, but faded in linear terms).
+func _fade(p: AudioStreamPlayer, db: float, delta: float, rate := 10.0) -> void:
+	var cur := db_to_linear(p.volume_db)
+	var want := db_to_linear(db) if db > -79.0 else 0.0
+	cur = lerpf(cur, want, 1.0 - exp(-delta * rate))
+	p.volume_db = linear_to_db(maxf(cur, 0.0001))
+
+
+func _engine_rpm(c: Car) -> float:
+	if c.frozen or c.pit_state == 3:
+		return 4300.0 + c.throttle * 6500.0 + (0.0 if c.throttle > 0.05 else 180.0 * sin(Time.get_ticks_msec() * 0.009))
+	if c.pit_state >= 2:
+		return 6200.0 + c.rpm * 2000.0
+	return 6600.0 + c.rpm * 5900.0
+
+
 func _engine_sound(delta: float) -> void:
-	if race == null or race.player == null or race.paused or state == "title":
-		for p in [engine, engine2, squeal]:
-			p.volume_db = move_toward(p.volume_db, -80.0, delta * 120.0)
+	var live := race != null and race.player != null and not race.paused and state != "title" and not race.ended_sent
+	if not live:
+		for p: AudioStreamPlayer in _all_loops():
+			_fade(p, -80.0, delta, 8.0)
+			if p.playing and p.volume_db < -70.0:
+				p.stop()
 		return
-	for p in [engine, engine2, squeal]:
+	for p: AudioStreamPlayer in _all_loops():
 		if not p.playing:
 			p.play()
 	var c := race.player
+	# your engine: the two loops either side of the revs, each bent a little
+	var rpm := _engine_rpm(c)
+	var thr := c.throttle
+	var on := 1.0 if thr > 0.05 else 0.0
+	for k in engine_layers.size():
+		var p: AudioStreamPlayer = engine_layers[k]
+		var r0: float = ENGINE_RPM[k]
+		var w := 0.0
+		var lr := log(rpm)
+		if k > 0 and rpm <= r0 and rpm > ENGINE_RPM[k - 1]:
+			w = (lr - log(ENGINE_RPM[k - 1])) / (log(r0) - log(ENGINE_RPM[k - 1]))
+		elif k < ENGINE_RPM.size() - 1 and rpm > r0 and rpm < ENGINE_RPM[k + 1]:
+			w = 1.0 - (lr - log(r0)) / (log(ENGINE_RPM[k + 1]) - log(r0))
+		elif (k == 0 and rpm <= r0) or (k == ENGINE_RPM.size() - 1 and rpm >= r0):
+			w = 1.0
+		p.pitch_scale = clampf(rpm / r0, 0.5, 2.0)
+		var vol := -8.0 if on > 0.0 else -15.0
+		_fade(p, vol + linear_to_db(maxf(sqrt(w), 0.001)) if w > 0.001 else -80.0, delta, 18.0)
+	var lpf: AudioEffectLowPassFilter = AudioServer.get_bus_effect(engine_bus, 0)
+	var want_cut := lerpf(1600.0, 7000.0, clampf(thr, 0.0, 1.0)) if not c.frozen else lerpf(2200.0, 6000.0, thr)
+	lpf.cutoff_hz = lerpf(lpf.cutoff_hz, want_cut, 1.0 - exp(-delta * 12.0))
+	# gear changes and crackles when you lift at high revs
+	if c.gear != _last_gear and not c.frozen:
+		if c.gear > _last_gear:
+			sfx_play("shift", -20.0, rng.randf_range(0.95, 1.05))
+		_last_gear = c.gear
+	_pop_t -= delta
+	if thr < 0.05 and c.rpm > 0.45 and c.speed > 25.0 and _pop_t <= 0.0:
+		if _last_thr > 0.5 or rng.randf() < 0.35:
+			sfx_play("pop%d" % (rng.randi() % 3), -17.0 + rng.randf_range(-3, 2), rng.randf_range(0.85, 1.15))
+		_pop_t = rng.randf_range(0.06, 0.25)
+	_last_thr = thr
+	# air, surfaces, tyres
 	var v := c.speed
-	var gear := clampi(int(v / 11.5), 0, 7)
-	var frac := (v - gear * 11.5) / 11.5
-	var rpm := 0.5 + 0.5 * frac
-	if c.frozen and race.phase == Race.GRID:
-		rpm = 0.45 + 0.08 * sin(race.clock * 9.0)
-	engine.pitch_scale = clampf(0.55 + rpm * (0.9 + gear * 0.07), 0.4, 2.6)
-	engine.volume_db = lerpf(-20.0, -9.0, clampf(c.throttle + 0.15, 0.0, 1.0))
-	var sl := clampf((c.slip - 2.0) / 6.0, 0.0, 1.0)
+	var wind: AudioStreamPlayer = loops.wind
+	wind.pitch_scale = clampf(0.75 + v / 120.0, 0.75, 1.5)
+	_fade(wind, lerpf(-40.0, -15.0, clampf((v - 15.0) / 70.0, 0.0, 1.0)) if v > 12.0 else -80.0, delta)
+	var off := c.surf == Track.GRASS or c.surf == Track.GRAVEL
+	_fade(loops.gravel, lerpf(-24.0, -8.0, clampf(v / 40.0, 0.0, 1.0)) if c.surf == Track.GRAVEL and v > 3.0 else -80.0, delta, 14.0)
+	_fade(loops.grass, lerpf(-26.0, -11.0, clampf(v / 40.0, 0.0, 1.0)) if c.surf == Track.GRASS and v > 3.0 else -80.0, delta, 14.0)
+	var kerb: AudioStreamPlayer = loops.kerb
+	kerb.pitch_scale = clampf(v / 34.0, 0.5, 2.2)
+	_fade(kerb, -12.0 if c.surf == Track.KERB and v > 8.0 else -80.0, delta, 20.0)
+	var sl := clampf((c.slip - 2.2) / 6.0, 0.0, 1.0)
 	if c.lock > 0.0 or c.spin > 0.3:
-		sl = maxf(sl, 0.8)
-	if c.surf == Track.GRASS or c.surf == Track.GRAVEL:
+		sl = maxf(sl, 0.85)
+	if off or v < 5.0:
 		sl = 0.0
-	squeal.volume_db = lerpf(-60.0, -12.0, sl) if sl > 0.02 else -80.0
-	# the nearest other car
-	var best := 1e9
-	var other: Car = null
+	var sq: AudioStreamPlayer = loops.squeal
+	sq.pitch_scale = clampf(0.9 + v / 300.0, 0.9, 1.2)
+	_fade(sq, lerpf(-30.0, -13.0, sl) if sl > 0.02 else -80.0, delta, 14.0)
+	# the crowd, louder near the stands by the start
+	var near_start := absf(race.track.s_signed(c.s)) < 260.0
+	_fade(loops.crowd, -24.0 if near_start else -34.0, delta, 1.5)
+	# the two nearest other cars: their engines, with a little Doppler
+	var near: Array = []
 	for o: Car in race.cars:
 		if o == c:
 			continue
-		var dd := o.position.distance_to(c.position)
-		if dd < best:
-			best = dd
-			other = o
-	if other:
-		engine2.pitch_scale = clampf(0.6 + other.speed / 60.0, 0.4, 2.4)
-		engine2.volume_db = lerpf(-14.0, -40.0, clampf(best / 60.0, 0.0, 1.0))
+		near.append([o.position.distance_squared_to(c.position), o])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for k in others.size():
+		var p: AudioStreamPlayer = others[k]
+		if k >= near.size():
+			_fade(p, -80.0, delta)
+			continue
+		var o: Car = near[k][1]
+		var d := sqrt(float(near[k][0]))
+		var dir := (o.position - c.position) / maxf(d, 0.1)
+		var closing := (c.vel - o.vel).dot(dir)
+		var orpm := _engine_rpm(o)
+		p.pitch_scale = clampf(orpm / 9500.0 * (1.0 + closing / 340.0), 0.5, 2.0)
+		var vol := lerpf(-9.0, -42.0, clampf(d / 90.0, 0.0, 1.0)) + (0.0 if o.throttle > 0.05 else -6.0)
+		_fade(p, vol, delta, 8.0)
 	if c.bump > 2.5:
-		sfx_play("bump", lerpf(-14.0, -2.0, clampf(c.bump / 15.0, 0.0, 1.0)))
+		sfx_play("bump", lerpf(-16.0, -3.0, clampf(c.bump / 15.0, 0.0, 1.0)), rng.randf_range(0.9, 1.1))
 	c.bump = 0.0
 
 
@@ -374,7 +475,7 @@ func start_weekend() -> void:
 	_end_race()
 	state = "menu"
 	var laps := race_laps(career)
-	weekend = {"track": career.track_index(), "laps": laps}
+	weekend = {"track": career.track_index() if test_track < 0 else test_track, "laps": laps}
 	var t := Track.new()
 	t.build_light(TrackData.TRACKS[weekend.track])
 	var entries := career.entries()
@@ -616,6 +717,8 @@ func _process(delta: float) -> void:
 		race.events.clear()
 	elif race:
 		race.events.clear()
+	if OS.get_cmdline_user_args().has("--perf") and frame % 30 == 0:
+		print("frame %d  fps %.1f  process %.2f ms  draw calls %d  objects %d  prims %d" % [frame, Performance.get_monitor(Performance.TIME_FPS), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	if shot_path != "" and frame == shot_frame:
 		get_viewport().get_texture().get_image().save_png(shot_path)
 		print("shot ", shot_path)
@@ -673,6 +776,9 @@ func _test_screen(scr: String) -> void:
 		"title":
 			has_save = true
 			go_title()
+		"settings":
+			go_title()
+			menus.show_settings(func(): pass)
 		"team":
 			new_career()
 		"mate":
@@ -732,8 +838,8 @@ func _test_screen(scr: String) -> void:
 			for k in int(warmup * 60.0):
 				race.step(Race.DT)
 			race.follow = race.order[2]
-			race.cam_pos = race.follow.position + Vector2(-30, 10)
-			race.zoom_mul = 1.5
+			race.cam_offset = Vector2(-36.0, 7.0)
+			race.zoom_mul = 1.9
 			hud.visible = false
 			menus.visible = true
 			if race.guide:
@@ -756,6 +862,7 @@ func _test_screen(scr: String) -> void:
 
 
 func _warm() -> void:
+	race.autodrive = test_autodrive
 	var n := int(warmup * 60.0)
 	for k in n:
 		race.step(Race.DT)

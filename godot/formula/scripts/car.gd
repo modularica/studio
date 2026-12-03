@@ -1,14 +1,19 @@
 class_name Car
-extends Node2D
-## A formula car seen from above, nose along +x. Physics: tyre grip as a
-## friction ellipse (brake / drive / corner share it), downforce that grows
-## with speed, understeer when the front runs out of grip, wheelspin and
-## lock-ups when the assists are off. Units are metres and seconds.
+extends Node
+## A formula car's physics on the ground plane, nose along +x. Tyre grip
+## is a friction ellipse (brake / drive / corner share it), downforce grows
+## with speed, the front washes out when it runs out of grip, wheels lock
+## or spin when the assists are off. Hills pull the car back or push it on,
+## a crest makes it light, a car in front cuts the drag (slipstream).
+## Units are metres and seconds. CarModel draws it in 3D.
 
 const WHEELBASE := 3.6
 const R := 1.0          # collision circle radius
 const CIRCLE := 1.55    # circles at ±CIRCLE along the car
 const G := 9.81
+
+var position := Vector2.ZERO
+var rotation := 0.0
 
 # identity
 var team := 0           # team slot (pit box)
@@ -49,6 +54,14 @@ var surf := 0
 var speed := 0.0
 var vf := 0.0
 var bump := 0.0         # strength of the last hit, for sound/shake
+var grade := 0.0        # slope along the car's nose (+ uphill)
+var crest := 0.0        # vertical curvature under the car (- over a crest)
+var draft := 0.0        # 0..1 slipstream from the car in front
+var dirty := 0.0        # 0..1 turbulent air close behind someone
+var height := 0.0
+var wheel_spin := 0.0   # wheel rotation angle for the model
+var gear := 1
+var rpm := 0.3
 var ghost := 0.0        # seconds left passing through other cars (unsticking)
 var stuck_t := 0.0
 
@@ -78,12 +91,10 @@ var grid := 0
 var frozen := true
 var launch := 0.0
 var ai: DriverAI
-var _drawn_steer := 99.0
 
 
 func setup(params: Dictionary) -> void:
 	p = params
-	queue_redraw()
 
 
 func tyre_grip() -> float:
@@ -111,14 +122,16 @@ func step(dt: float) -> void:
 		speed = 0.0
 		vf = 0.0
 		slip = 0.0
+		_gearbox(dt)
 		return
 	var fwd := Vector2.from_angle(heading)
 	var right := Vector2(-fwd.y, fwd.x)
 	vf = vel.dot(fwd)
 	speed = vel.length()
 	var sd: Dictionary = Track.SURF[surf]
-	var tg := tyre_grip()
-	var load: float = G + p.df * vf * vf
+	var tg := tyre_grip() * (1.0 - 0.05 * dirty)
+	var light := clampf(1.0 + crest * vf * vf / G, 0.72, 1.3)
+	var load: float = G * light + p.df * vf * vf
 	var grip: float = p.mu * load * sd.grip * tg
 	var bgrip: float = p.brake * load * sd.grip * tg
 	var dgrip := grip * 0.72
@@ -183,13 +196,13 @@ func step(dt: float) -> void:
 	omega = lerpf(omega, w_target, 1.0 - exp(-dt * 12.0))
 	heading += omega * dt
 
-	# velocity
+	# velocity (hills pull along the slope)
 	fwd = Vector2.from_angle(heading)
 	right = Vector2(-fwd.y, fwd.x)
-	vel += fwd * acc * dt
+	vel += fwd * (acc - G * grade) * dt
 	speed = vel.length()
 	if speed > 0.01:
-		var drag: float = (p.drag * speed * speed + 0.12 + sd.drag * speed) * dt
+		var drag: float = (p.drag * (1.0 - 0.32 * draft) * speed * speed + 0.12 + sd.drag * speed) * dt
 		vel -= vel / speed * minf(drag, speed)
 	# tyres pull the velocity back in line with the car
 	var vl := vel.dot(right)
@@ -206,13 +219,26 @@ func step(dt: float) -> void:
 	var used_lat := absf(vf * omega) / maxf(grip, 1.0)
 	wear += speed * dt * wear_k * float(Data.TYRES[tyre].wear) * float(p.wear) * (0.65 + 0.55 * used_lat + 0.08 * slip + 1.6 * lock + 0.5 * spin)
 	wear = minf(wear, 1.0)
-	if absf(steer_angle - _drawn_steer) > 0.03:
-		queue_redraw()
+	wheel_spin = fmod(wheel_spin + vf * dt / 0.36, TAU)
+	_gearbox(dt)
 
 
-func _draw() -> void:
-	_drawn_steer = steer_angle
-	Car.paint(self, col, col2, helmet, steer_angle, true)
+## A pretend 8-speed gearbox, only for the engine sound and the HUD.
+func _gearbox(dt: float) -> void:
+	var tops := [0.0, 21.0, 31.0, 41.0, 51.0, 61.0, 71.0, 81.0, 200.0]
+	var v := maxf(vf, 0.0)
+	if v > float(tops[gear]) * 0.985 and gear < 8:
+		gear += 1
+	elif gear > 1 and v < float(tops[gear - 1]) * 0.8:
+		gear -= 1
+	var lo: float = float(tops[gear - 1]) * 0.62
+	var hi: float = float(tops[gear])
+	var target := clampf((v - lo) / maxf(hi - lo, 1.0), 0.0, 1.0)
+	if gear == 1:
+		target = clampf(v / hi, 0.0, 1.0) * 0.8 + throttle * 0.15
+	if frozen:
+		target = 0.08 + throttle * 0.5
+	rpm = lerpf(rpm, target, 1.0 - exp(-dt * 18.0))
 
 
 ## Draws a car (nose along +x, metres) on any canvas item.

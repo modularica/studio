@@ -1,6 +1,7 @@
 extends SceneTree
 ## Screenshot of a race in progress (needs a display: xvfb-run).
 ##   xvfb-run -a -s "-screen 0 1280x800x24" godot --rendering-driver opengl3 --path . --script res://tests/shot.gd -- --track=0 --warmup=20 --out=/tmp/x.png [--zoom=2]
+## (--zoom: camera closer by this factor)
 
 var race: Race
 var frames := 0
@@ -30,7 +31,6 @@ func _init() -> void:
 			"cons": 0.85, "is_player": k == 15, "tyre": "M", "plan_lap": 2, "plan_tyre": "H", "grid": k, "crew": 2})
 	race.setup(TrackData.TRACKS[track_i], entries, {"mode": Race.RACE, "laps": 5, "bot": true, "seed": 3})
 	root.add_child(race)
-	race.cam.make_current()
 
 func _process(delta: float) -> bool:
 	frames += 1
@@ -40,8 +40,7 @@ func _process(delta: float) -> bool:
 			race.step(Race.DT)
 		race.cam_pos = race.follow.position
 	if zoom > 0.0:
-		race.cam_zoom = zoom
-		race.cam.zoom = Vector2(zoom, zoom)
+		race.zoom_mul = zoom
 	if frames == 30:
 		root.get_viewport().get_texture().get_image().save_png(out)
 		print("saved ", out)

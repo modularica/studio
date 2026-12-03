@@ -229,7 +229,7 @@ func show_new_team() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	left.add_child(grid)
 	var preview := CarPreview.new()
-	preview.custom_minimum_size = Vector2(440, 240)
+	preview.custom_minimum_size = Vector2(480, 300)
 	preview.col = Color(_sel.col)
 	for hex: String in Data.TEAM_COLORS:
 		var b := Button.new()
@@ -935,6 +935,7 @@ func show_settings(back: Callable, as_overlay := false) -> void:
 		["rivals", "Rival drivers", [["easy", "EASY"], ["normal", "NORMAL"], ["hard", "HARD"]]],
 		["length", "Race length", [["short", "SHORT"], ["normal", "NORMAL"], ["long", "LONG"]]],
 		["zoom", "Camera", [["near", "NEAR"], ["normal", "NORMAL"], ["far", "FAR"]]],
+		["graphics", "Graphics (next session)", [["low", "FAST"], ["high", "WITH SHADOWS"]]],
 		["sound", "Sound", [[false, "OFF"], [true, "ON"]]],
 	]
 	for r in rows:
@@ -1036,11 +1037,62 @@ class Shade extends Control:
 		draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w * 0.75, 0), Vector2(w * 0.75, size.y), Vector2(0, size.y)]), cols)
 
 
-class CarPreview extends Control:
+class CarPreview extends SubViewportContainer:
+	## Your car in 3D, turning slowly on a small round floor.
 	var col := Color.ORANGE
+	var vp: SubViewport
+	var car: CarModel
+	var _a := 0.6
 
-	func _draw() -> void:
-		var sc := minf(size.x / 6.6, size.y / 3.0)
-		draw_set_transform(size * 0.5, -0.12, Vector2(sc, sc))
+	func _ready() -> void:
+		stretch = true
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vp = SubViewport.new()
+		vp.own_world_3d = true
+		vp.transparent_bg = true
+		vp.msaa_3d = Viewport.MSAA_4X
+		add_child(vp)
+		var env := Environment.new()
+		env.background_mode = Environment.BG_CLEAR_COLOR
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.8, 0.86, 1.0)
+		env.ambient_light_energy = 0.55
+		var we := WorldEnvironment.new()
+		we.environment = env
+		vp.add_child(we)
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = Vector3(-50, 35, 0)
+		sun.light_energy = 0.85
+		vp.add_child(sun)
+		var rim := DirectionalLight3D.new()
+		rim.rotation_degrees = Vector3(-20, 200, 0)
+		rim.light_energy = 0.35
+		vp.add_child(rim)
+		var mb := MB.new()
+		var seg := 48
+		for k in seg:
+			var a0 := TAU * k / seg
+			var a1 := TAU * (k + 1) / seg
+			mb.tri(Vector3.ZERO, Vector3(cos(a0), 0, sin(a0)) * 3.7, Vector3(cos(a1), 0, sin(a1)) * 3.7, Vector3.UP, Color("2a2f37"))
+		var floor_m := StandardMaterial3D.new()
+		floor_m.vertex_color_use_as_albedo = true
+		floor_m.vertex_color_is_srgb = true
+		floor_m.roughness = 0.6
+		vp.add_child(mb.instance(floor_m))
+		car = CarModel.new()
 		var c2 := Color.WHITE if col.get_luminance() < 0.6 else Color("1b1d22")
-		Car.paint(self, col, c2, Color.WHITE, 0.25, true)
+		car.build(col, c2, Color.WHITE, "S", false)
+		vp.add_child(car)
+		var cam := Camera3D.new()
+		cam.fov = 30
+		vp.add_child(cam)
+		cam.position = Vector3(0, 3.6, 8.6)
+		cam.look_at(Vector3(0, 0.1, 0), Vector3.UP)
+		cam.current = true
+
+	func _process(delta: float) -> void:
+		if car:
+			_a += delta * 0.45
+			car.rotation = Vector3(0, _a, 0)
+			for w: Node3D in car.wheels:
+				w.rotation = Vector3(0, 0, 0)

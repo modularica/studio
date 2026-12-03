@@ -1,8 +1,10 @@
 class_name Race
-extends Node2D
+extends Node3D
 ## One session on a circuit: qualifying (just you, flying laps) or a race
 ## (start lights, laps, pit stops, timing, classification). Steps at a fixed
 ## 60 Hz. The HUD reads this node; events go out through `events`.
+## Physics runs on the ground plane (x, y); the 3D world maps it to (x, z)
+## with heights from the track. Without a display nothing is drawn.
 
 signal ended(result: Dictionary)
 
@@ -23,10 +25,23 @@ var phase := GRID
 var light_t := 0.0
 var lights_n := 0
 var go_delay := 1.0
-var cam: Camera2D
-var cam_zoom := 7.0
-var cam_pos := Vector2.ZERO
+const PITCH := deg_to_rad(54.0)
+const FOV := 42.0
+
+var cam: Camera3D
+var cam_dist := 120.0
+var cam_pos := Vector2.ZERO   # ground point the camera looks at
+var cam_h := 0.0
+var cam_offset := Vector2.ZERO   # screen-space shift of the look point (metres; cover shots)
 var shake := 0.0
+var view: TrackView
+var models: Array = []        # CarModel per car (same order as cars)
+var puffs: Puffs
+var streaks: Puffs
+var crew_mm: MultiMeshInstance3D
+var visual := true
+var shadows := true
+var yaw := 0.0                # camera heading: the pit garages are always at the top
 var ncp := 0
 var leader_done := -1.0
 var order: Array = []
@@ -38,6 +53,7 @@ var events: Array = []
 var skids: Skids
 var tags: Tags
 var guide: LineGuide
+var _fx_t := 0.0
 var acc := 0.0
 var ended_sent := false
 var end_t := -1.0
@@ -61,6 +77,8 @@ func setup(track_data: Dictionary, entries: Array, opts: Dictionary) -> void:
 	bot = bool(opts.get("bot", false))
 	rng.seed = int(opts.get("seed", 1))
 	zoom_mul = {"near": 1.2, "normal": 1.0, "far": 0.8}.get(str(settings.get("zoom", "normal")), 1.0)
+	visual = DisplayServer.get_name() != "headless" and not bool(opts.get("no_visual", false))
+	shadows = str(settings.get("graphics", "high")) == "high"
 	track = Track.new()
 	var cols: Array = []
 	var names: Array = []
@@ -76,30 +94,55 @@ func setup(track_data: Dictionary, entries: Array, opts: Dictionary) -> void:
 	track.team_names = names
 	add_child(track)
 	track.build(track_data)
-	skids = Skids.new()
-	skids.z_index = -7
-	add_child(skids)
+	var up := track.nrm[track.idx_at(track.box_s(3))] * float(track.pit_side)
+	yaw = atan2(-up.x, -up.y)
+	if visual:
+		view = TrackView.new()
+		add_child(view)
+		view.build(track, {"shadows": shadows, "yaw": yaw})
+		skids = Skids.new()
+		skids.race = self
+		add_child(skids)
+		puffs = Puffs.new()
+		puffs.setup(false, 220)
+		add_child(puffs)
+		streaks = Puffs.new()
+		streaks.setup(true, 90)
+		add_child(streaks)
+		crew_mm = MultiMeshInstance3D.new()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = TrackView.person_mesh()
+		mm.instance_count = 7 * 8
+		mm.visible_instance_count = 0
+		crew_mm.multimesh = mm
+		crew_mm.material_override = view.mats.tall
+		add_child(crew_mm)
 	ncp = int(track.length / CP)
 	for e in entries:
 		_add_car(e)
-	if player != null and not bot and mode != ATTRACT and str(settings.get("line", "full")) != "off":
+	if visual and player != null and not bot and mode != ATTRACT and str(settings.get("line", "full")) != "off":
 		guide = LineGuide.new()
 		guide.race = self
 		guide.only_brake = str(settings.get("line", "full")) == "brake"
-		guide.z_index = -8
 		add_child(guide)
-	tags = Tags.new()
-	tags.race = self
-	tags.z_index = 8
-	add_child(tags)
-	cam = Camera2D.new()
+		guide.rebuild()
+	if visual:
+		tags = Tags.new()
+		tags.race = self
+		add_child(tags)
+	cam = Camera3D.new()
+	cam.fov = FOV
+	cam.near = 4.0
+	cam.far = 1500.0
 	add_child(cam)
-	cam.make_current()
+	cam.current = true
 	follow = player if player != null else (cars[0] if cars.size() > 0 else null)
 	if follow:
 		cam_pos = follow.position
-		cam.position = cam_pos
-	cam.zoom = Vector2(cam_zoom, cam_zoom)
+		cam_h = track.height_at(follow.s)
+	cam_dist = _cam_target_dist(0.0)
 	order = cars.duplicate()
 	if mode == QUALI:
 		phase = GO
@@ -139,6 +182,11 @@ func _add_car(e: Dictionary) -> void:
 		c.steer_help = bool(settings.get("steer", true))
 	crew[c.team] = int(e.get("crew", 1))
 	add_child(c)
+	if visual:
+		var m := CarModel.new()
+		m.build(c.col, c.col2, c.helmet, c.tyre, shadows)
+		add_child(m)
+		models.append(m)
 	var ai := DriverAI.new()
 	var pace: float = e.get("pace", 0.95)
 	ai.setup(c, track, pace, float(e.get("cons", 0.8)), rng.randi())
@@ -161,6 +209,7 @@ func _add_car(e: Dictionary) -> void:
 	c.ti = track.nearest_global(c.position)
 	c.s = fposmod(s0, track.length)
 	c.d = d0
+	c.height = track.height_at(c.s)
 	c.dist = s0
 	c.cp.resize((laps + 3) * ncp + 4)
 	c.cp.fill(-1.0)
@@ -179,7 +228,23 @@ func _process(delta: float) -> void:
 		acc -= DT
 		steps += 1
 		step(DT)
+	if visual:
+		_draw_world(delta)
+
+
+## Moves the 3D models, camera and effects to the physics state.
+func _draw_world(delta: float) -> void:
+	for k in models.size():
+		(models[k] as CarModel).sync(cars[k], delta)
+	view.set_lights(track.lights)
 	_camera(delta)
+	if follow:
+		view.set_focus(car_point(follow, 0.8))
+	_tow_fx(delta)
+	puffs.tick(delta, cam)
+	streaks.tick(delta, cam)
+	_crew()
+	tags.queue_redraw()
 
 
 func step(dt: float) -> void:
@@ -216,13 +281,15 @@ func step(dt: float) -> void:
 		_pit(c, dt)
 		_skid(c, dt)
 		_unstick(c, dt)
+	_air(dt)
 	_order()
 	_check_end(dt)
 
 
 func _controls(c: Car, dt: float) -> void:
 	if c.frozen:
-		c.throttle = 0.0
+		# on the grid you can rev the engine
+		c.throttle = maxf(Input.get_action_strength("gas"), ext.gas) if c.is_player and not bot and mode == RACE and InputMap.has_action("gas") else 0.0
 		c.brake = 0.0
 		return
 	if c.pit_state >= 2:
@@ -285,6 +352,42 @@ func _locate(c: Car) -> void:
 	if not c.frozen:
 		c.dist += ds
 	c.surf = track.surface(c.s, i, c.d)
+	# hills: height, slope along the nose, crests
+	c.height = track.height_at(c.s)
+	c.grade = track.slope_at(c.s) * Vector2.from_angle(c.heading).dot(track.tng[i])
+	c.crest = track.vcurv_at(c.s)
+
+
+## Slipstream: a car close behind another, in line with it, has less drag
+## (the tow); very close behind in a corner the air is dirty (less grip).
+func _air(dt: float) -> void:
+	var n := cars.size()
+	for a in n:
+		var c: Car = cars[a]
+		var tow := 0.0
+		var dirt := 0.0
+		if c.speed > 20.0 and c.pit_state < 2:
+			var fwd := Vector2.from_angle(c.heading)
+			for b in n:
+				if b == a:
+					continue
+				var o: Car = cars[b]
+				if o.pit_state >= 2 or o.speed < 20.0:
+					continue
+				var rel := o.position - c.position
+				var ahead := rel.dot(fwd)
+				if ahead < 3.0 or ahead > 45.0:
+					continue
+				var side := absf(rel.dot(Vector2(-fwd.y, fwd.x)))
+				var width := 1.6 + ahead * 0.025
+				if side > width:
+					continue
+				var k := (1.0 - side / width) * clampf((45.0 - ahead) / 30.0, 0.0, 1.0)
+				tow = maxf(tow, k)
+				if ahead < 18.0:
+					dirt = maxf(dirt, (1.0 - side / width) * (1.0 - ahead / 18.0))
+		c.draft = move_toward(c.draft, tow, dt * (3.0 if tow > c.draft else 1.5))
+		c.dirty = move_toward(c.dirty, dirt, dt * 3.0)
 
 
 func _walls(c: Car) -> void:
@@ -519,7 +622,7 @@ func _pit(c: Car, dt: float) -> void:
 				c.pit_request = false
 				c.ai.refresh()
 				if c == player and guide:
-					guide.queue_redraw()
+					guide.rebuild()
 				if c.stop_time < fastest_stop:
 					fastest_stop = c.stop_time
 					fastest_stop_car = c
@@ -631,6 +734,18 @@ func results() -> Dictionary:
 
 # --- camera and effects ---------------------------------------------------------
 
+func _cam_target_dist(spd: float) -> float:
+	var vp := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 800)
+	# keep about the same amount of track in view on narrow screens
+	var narrow := clampf(1.6 / maxf(vp.x / maxf(vp.y, 1.0), 0.5), 1.0, 1.6)
+	var d := lerpf(92.0, 150.0, clampf(spd / 82.0, 0.0, 1.0)) * narrow
+	if follow and follow.pit_state >= 2:
+		d = 88.0
+	if pit_minigame:
+		d = 24.0
+	return d / zoom_mul
+
+
 func _camera(delta: float) -> void:
 	if follow == null:
 		return
@@ -643,104 +758,320 @@ func _camera(delta: float) -> void:
 	var ahead := v * 0.42
 	if ahead.length() > 46.0:
 		ahead = ahead.normalized() * 46.0
+	# the camera looks down at an angle: there is less to see below the
+	# car than above it, so look a little further ahead when driving down
+	var down := Vector2(sin(yaw), cos(yaw))
+	var dd := ahead.dot(down)
+	if dd > 0.0:
+		ahead += down * dd * 0.35
 	var target := follow.position + ahead
-	cam_pos = cam_pos.lerp(target, 1.0 - exp(-delta * 4.0))
-	var spd := follow.speed
-	var vp := get_viewport_rect().size
-	var base := clampf(minf(vp.x / 1280.0, vp.y / 800.0), 0.5, 3.0)
-	var z := lerpf(10.0, 6.0, clampf(spd / 82.0, 0.0, 1.0)) * base * zoom_mul
-	if follow.pit_state >= 2:
-		z = 9.0 * base * zoom_mul
-	cam_zoom = lerpf(cam_zoom, z, 1.0 - exp(-delta * 1.6))
-	cam.zoom = Vector2(cam_zoom, cam_zoom)
+	if pit_minigame:
+		target = follow.position
+	if cam_offset != Vector2.ZERO:
+		var right := Vector2(cos(yaw), -sin(yaw))
+		var upv := Vector2(-sin(yaw), -cos(yaw))
+		target += right * cam_offset.x - upv * cam_offset.y
+	cam_pos = cam_pos.lerp(target, 1.0 - exp(-delta * (6.0 if pit_minigame else 4.0)))
+	cam_dist = lerpf(cam_dist, _cam_target_dist(follow.speed), 1.0 - exp(-delta * (3.0 if pit_minigame else 1.6)))
+	cam_h = lerpf(cam_h, follow.height, 1.0 - exp(-delta * 3.0))
 	shake = maxf(shake - delta * 2.5, 0.0)
-	var sh := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * shake * 1.2
-	cam.position = cam_pos + sh
-	tags.queue_redraw()
+	var sh := Vector3(rng.randf_range(-1, 1), 0.0, rng.randf_range(-1, 1)) * shake * 0.6
+	var look := Vector3(cam_pos.x, cam_h, cam_pos.y)
+	var pitch := PITCH
+	if pit_minigame:
+		pitch = deg_to_rad(62.0)
+	cam.position = look + Basis(Vector3.UP, yaw) * Vector3(0.0, sin(pitch), cos(pitch)) * cam_dist + sh
+	cam.rotation = Vector3(-pitch, yaw, 0.0)
+
+
+## Ground point to minimap point: turned like the camera so up is up.
+func map_point(p: Vector2) -> Vector2:
+	return p.rotated(yaw)
+
+
+## Where a car's wheel is on the screen (k: 0 front left .. 3 rear right).
+func wheel_screen(c: Car, k: int) -> Vector2:
+	var i := cars.find(c)
+	if i < 0 or i >= models.size():
+		return Vector2.ZERO
+	return cam.unproject_position((models[i] as CarModel).wheel_point(k))
+
+
+func car_point(c: Car, lift := 0.0) -> Vector3:
+	return Vector3(c.position.x, c.height + lift, c.position.y)
 
 
 func _skid(c: Car, dt: float) -> void:
-	var strong := c.slip > 3.2 or c.lock > 0.0 or c.spin > 0.25
-	if not strong or c.speed < 6.0 or c.surf == Track.GRASS or c.surf == Track.GRAVEL:
+	if not visual:
 		return
-	var t: float = c.get_meta("skid_t", 0.0) + dt
-	if t < 0.045:
-		c.set_meta("skid_t", t)
+	var near := c.position.distance_squared_to(cam_pos) < 190.0 * 190.0
+	if not near:
 		return
-	c.set_meta("skid_t", 0.0)
 	var fwd := Vector2.from_angle(c.heading)
 	var right := Vector2(-fwd.y, fwd.x)
+	var t: float = c.get_meta("fx_t", 0.0) + dt
+	# dust off the track
+	if (c.surf == Track.GRASS or c.surf == Track.GRAVEL) and c.speed > 7.0:
+		if t > 0.05:
+			c.set_meta("fx_t", 0.0)
+			var col := Color(view.t.theme.gravel) if c.surf == Track.GRAVEL else Color(view.t.theme.bg).darkened(0.25).lerp(Color("8a7356"), 0.5)
+			for sy: float in [-0.8, 0.8]:
+				var p2 := c.position - fwd * 1.8 + right * sy
+				puffs.spawn(Vector3(p2.x, c.height + 0.3, p2.y), Vector3(-fwd.x * 2.0, 1.2, -fwd.y * 2.0) + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)),
+					Color(col, 0.55), 0.9, 1.6, 4.2)
+		else:
+			c.set_meta("fx_t", t)
+		return
+	var strong := c.slip > 3.2 or c.lock > 0.0 or c.spin > 0.25
+	if not strong or c.speed < 6.0:
+		c.set_meta("fx_t", t)
+		return
+	if t < 0.045:
+		c.set_meta("fx_t", t)
+		return
+	c.set_meta("fx_t", 0.0)
+	var hill := track.slope_at(c.s)
 	for sy: float in [-0.82, 0.82]:
-		skids.add(c.position - fwd * 1.75 + right * sy, c.heading)
+		var p2 := c.position - fwd * 1.75 + right * sy
+		skids.add(Vector3(p2.x, c.height + 0.025 + hill * fwd.dot(track.tng[c.ti]) * -1.75, p2.y), c.heading)
+	if c.lock > 0.0 or c.spin > 0.25 or c.slip > 5.0:
+		var p3 := c.position - fwd * 1.9
+		puffs.spawn(Vector3(p3.x, c.height + 0.35, p3.y), Vector3(c.vel.x * 0.15, 1.0, c.vel.y * 0.15), Color(0.85, 0.86, 0.88, 0.5), 1.0, 1.4, 4.0)
 
 
-class Skids extends MultiMeshInstance2D:
-	const MAX := 1800
+## Pit crews around the cars stopped in their boxes.
+func _crew() -> void:
+	var mm := crew_mm.multimesh
+	var n := 0
+	var spots := [Vector2(1.55, -1.75), Vector2(1.55, 1.75), Vector2(-1.8, -1.8), Vector2(-1.8, 1.8), Vector2(3.4, 0.0), Vector2(-3.6, 0.0), Vector2(0.2, -2.3)]
+	for c: Car in cars:
+		if c.pit_state != 3 or n + spots.size() > mm.instance_count:
+			continue
+		var fwd := Vector2.from_angle(c.heading)
+		var right := Vector2(-fwd.y, fwd.x)
+		for q in spots.size():
+			var sp: Vector2 = spots[q]
+			var p2 := c.position + fwd * sp.x + right * sp.y
+			var look := c.position + fwd * sp.x * 0.6 - p2
+			var tr := Transform3D(Basis(Vector3.UP, atan2(-look.x, -look.y)).scaled(Vector3(1.0, 0.86 if q < 4 else 1.0, 1.0)), Vector3(p2.x, c.height, p2.y))
+			mm.set_instance_transform(n, tr)
+			mm.set_instance_color(n, c.col if q < 6 else Color("e8e8e8"))
+			n += 1
+	mm.visible_instance_count = n
+
+
+## Wind lines round the followed car while it is in someone's tow.
+func _tow_fx(delta: float) -> void:
+	if follow == null or follow.draft < 0.25:
+		return
+	_fx_t += delta
+	if _fx_t < 0.03:
+		return
+	_fx_t = 0.0
+	var c := follow
+	var fwd := Vector2.from_angle(c.heading)
+	var right := Vector2(-fwd.y, fwd.x)
+	var p2 := c.position + fwd * randf_range(-1.0, 6.0) + right * randf_range(-1.6, 1.6)
+	streaks.spawn(Vector3(p2.x, c.height + randf_range(0.3, 1.2), p2.y), Vector3(c.vel.x * 0.8, 0.0, c.vel.y * 0.8),
+		Color(1, 1, 1, 0.32 * c.draft), 0.45, 1.0, 1.0, c.heading)
+
+
+class Skids extends MultiMeshInstance3D:
+	const MAX := 1600
+	var race: Race
 	var next := 0
 	var count := 0
 
 	func _init() -> void:
 		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_2D
+		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		var qm := QuadMesh.new()
-		qm.size = Vector2(1.1, 0.5)
-		mm.mesh = qm
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(1.1, 0.42)
+		mm.mesh = pm
 		mm.instance_count = MAX
 		mm.visible_instance_count = 0
 		multimesh = mm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.vertex_color_use_as_albedo = true
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		material_override = m
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	func add(pos: Vector2, ang: float) -> void:
-		var t := Transform2D(ang, pos)
-		multimesh.set_instance_transform_2d(next, t)
-		multimesh.set_instance_color(next, Color(0.08, 0.08, 0.09, 0.42))
+	func add(pos: Vector3, ang: float) -> void:
+		multimesh.set_instance_transform(next, Transform3D(Basis(Vector3.UP, -ang), pos))
+		multimesh.set_instance_color(next, Color(0.05, 0.05, 0.06, 0.34))
 		next = (next + 1) % MAX
 		count = mini(count + 1, MAX)
 		multimesh.visible_instance_count = count
 
 
+class Puffs extends MultiMeshInstance3D:
+	## Smoke, dust and wind lines: soft quads that grow and fade.
+	var flat := false
+	var pos := PackedVector3Array()
+	var vel := PackedVector3Array()
+	var age := PackedFloat32Array()
+	var life := PackedFloat32Array()
+	var s0 := PackedFloat32Array()
+	var s1 := PackedFloat32Array()
+	var ang := PackedFloat32Array()
+	var col := PackedColorArray()
+	var next := 0
+	var size := 0
+
+	static var _tex: ImageTexture
+
+	func setup(is_flat: bool, n: int) -> void:
+		flat = is_flat
+		size = n
+		pos.resize(n)
+		vel.resize(n)
+		age.resize(n)
+		life.resize(n)
+		s0.resize(n)
+		s1.resize(n)
+		ang.resize(n)
+		col.resize(n)
+		life.fill(0.0)
+		age.fill(1.0)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		var qm := QuadMesh.new()
+		qm.size = Vector2(1, 1)
+		mm.mesh = qm
+		mm.instance_count = n
+		mm.visible_instance_count = n
+		for k in n:
+			mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+		multimesh = mm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.vertex_color_use_as_albedo = true
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.albedo_texture = Puffs.soft_tex(flat)
+		material_override = m
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	static func soft_tex(streak: bool) -> ImageTexture:
+		var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		for y in 64:
+			for x in 64:
+				var dx := (x - 31.5) / 31.5
+				var dy := (y - 31.5) / 31.5
+				var a := 0.0
+				if streak:
+					a = clampf(1.0 - absf(dy) * 1.0, 0.0, 1.0) * clampf(1.0 - absf(dx), 0.0, 1.0)
+					a = a * a
+				else:
+					a = clampf(1.0 - sqrt(dx * dx + dy * dy), 0.0, 1.0)
+					a = a * a * (3.0 - 2.0 * a)
+				img.set_pixel(x, y, Color(1, 1, 1, a))
+		return ImageTexture.create_from_image(img)
+
+	func spawn(p: Vector3, v: Vector3, c: Color, lf: float, a: float, b: float, heading := 0.0) -> void:
+		pos[next] = p
+		vel[next] = v
+		col[next] = c
+		life[next] = lf
+		age[next] = 0.0
+		s0[next] = a
+		s1[next] = b
+		ang[next] = heading
+		next = (next + 1) % size
+
+	func tick(dt: float, cam: Camera3D) -> void:
+		var mm := multimesh
+		var cb := cam.global_transform.basis
+		for k in size:
+			if age[k] >= life[k]:
+				continue
+			age[k] += dt
+			if age[k] >= life[k]:
+				mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+				continue
+			var f := age[k] / life[k]
+			pos[k] += vel[k] * dt
+			vel[k] *= 1.0 - minf(dt * 2.5, 0.5)
+			var sz := lerpf(s0[k], s1[k], sqrt(f))
+			var c := col[k]
+			c.a *= (1.0 - f) * minf(f * 8.0, 1.0)
+			mm.set_instance_color(k, c)
+			if flat:
+				# a line lying along the heading, seen from above
+				var b := Basis(Vector3.UP, -ang[k]) * Basis(Vector3(1, 0, 0), -PI * 0.5)
+				mm.set_instance_transform(k, Transform3D(b.scaled(Vector3(sz * 4.5, 0.12 * sz, 1.0)), pos[k]))
+			else:
+				mm.set_instance_transform(k, Transform3D(cb.scaled(Vector3(sz, sz, sz)), pos[k]))
+
+
 class Tags extends Node2D:
-	## Little markers over your car and your teammate's.
+	## Little markers over your car and your teammate's (screen space).
 	var race: Race
 
 	func _draw() -> void:
-		if race == null or race.mode == Race.ATTRACT:
+		if race == null or race.mode == Race.ATTRACT or race.cam == null or race.pit_minigame:
 			return
-		var z := maxf(race.cam_zoom, 0.1)
-		var k := 7.0 / z
 		for c: Car in race.cars:
 			if not (c.is_player or c.is_mate):
 				continue
-			var p := c.position + Vector2(0, -4.2 * k)
-			var col := Color("ffffff") if c.is_player else c.col.lightened(0.2)
-			var tri := PackedVector2Array([p + Vector2(-1.2, -1.5) * k, p + Vector2(1.2, -1.5) * k, p + Vector2(0, 0.4) * k])
-			draw_colored_polygon(tri, Color(0, 0, 0, 0.35))
-			draw_colored_polygon(PackedVector2Array([tri[0] + Vector2(0, -0.25) * k, tri[1] + Vector2(0, -0.25) * k, tri[2] + Vector2(0, -0.25) * k]), col)
+			var w := race.car_point(c, 2.4)
+			if race.cam.is_position_behind(w):
+				continue
+			var p := race.cam.unproject_position(w)
+			var col := Color("ffffff") if c.is_player else c.col.lightened(0.25)
+			var tri := PackedVector2Array([p + Vector2(-9, -16), p + Vector2(9, -16), p + Vector2(0, -2)])
+			var sh := PackedVector2Array([tri[0] + Vector2(1.5, 2.5), tri[1] + Vector2(1.5, 2.5), tri[2] + Vector2(1.5, 2.5)])
+			draw_colored_polygon(sh, Color(0, 0, 0, 0.35))
+			draw_colored_polygon(tri, col)
 
 
-class LineGuide extends Node2D:
-	## The racing line painted on the track: red where you brake, green
-	## where you can accelerate. Worked out for your own car.
+class LineGuide extends MeshInstance3D:
+	## The racing line painted on the track, faint: red where you brake,
+	## green where you can accelerate. Worked out for your own car.
 	var race: Race
 	var only_brake := false
 
-	func _draw() -> void:
+	func rebuild() -> void:
 		var c := race.player
 		if c == null:
 			return
 		var t := race.track
 		var v := c.ai.profile
 		var n := t.n
+		var mb := MB.new()
+		var hw := 0.38
 		for i in n:
 			var j := (i + 1) % n
 			var dv := v[(i + 2) % n] - v[i]
-			var col := Color(1, 1, 1, 0.32)
+			var col := Color(1, 1, 1, 0.13)
 			if dv < -0.25:
-				col = Color(1.0, 0.22, 0.18, 0.62)
+				col = Color(1.0, 0.25, 0.2, 0.36)
 			elif dv > 0.25:
-				col = Color(0.3, 0.95, 0.45, 0.42)
+				col = Color(0.35, 1.0, 0.5, 0.2)
 			elif only_brake:
 				continue
 			if only_brake and dv >= -0.25:
 				continue
-			draw_line(t.line_pts[i], t.line_pts[j], col, 0.7)
+			var a := t.line_pts[i]
+			var b := t.line_pts[j]
+			var na := t.nrm[i]
+			var nb := t.nrm[j]
+			var ha := t.h[i] + 0.03
+			var hb := t.h[j] + 0.03
+			mb.quad(Vector3(a.x - na.x * hw, ha, a.y - na.y * hw), Vector3(b.x - nb.x * hw, hb, b.y - nb.y * hw),
+				Vector3(b.x + nb.x * hw, hb, b.y + nb.y * hw), Vector3(a.x + na.x * hw, ha, a.y + na.y * hw), Vector3.UP, col)
+		mesh = mb.mesh()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.vertex_color_use_as_albedo = true
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material_override = m
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

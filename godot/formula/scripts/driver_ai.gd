@@ -11,6 +11,7 @@ var track: Track
 var pace := 0.95
 var consistency := 0.8
 var profile := PackedFloat32Array()
+var brake_cap := PackedFloat32Array()   # fastest you can be and still make the corners ahead
 var lat := 0.0
 var lat_target := 0.0
 var follow := INF
@@ -31,7 +32,9 @@ func setup(c: Car, t: Track, pace_: float, cons: float, seed: int) -> void:
 
 
 func refresh() -> void:
-	profile = track.speed_profile(car.p, pace * float(Data.TYRES[car.tyre].grip))
+	var pr := track.speed_profiles(car.p, pace * float(Data.TYRES[car.tyre].grip))
+	profile = pr[0]
+	brake_cap = pr[1]
 
 
 func target_speed(s: float, ahead: float) -> float:
@@ -54,9 +57,10 @@ func drive(dt: float, cars: Array) -> void:
 	var bound := Track.HW - 1.3
 	var want_d := clampf(track.line_at(ts) + lat, -bound, bound)
 	if c.pit_state == 1:
-		# head for the pit side of the track before the entry
-		want_d = float(track.pit_side) * (Track.HW - 1.4)
+		# move over to the pit side of the track before the entry
 		var ss := track.s_signed(c.s)
+		var k_side := smoothstep(Track.PIT_IN0 - 150.0, Track.PIT_IN0 - 50.0, ss)
+		want_d = lerpf(want_d, float(track.pit_side) * (Track.HW - 1.4), k_side)
 		if ss > Track.PIT_IN0 - 30.0:
 			var pl := track.pit_lane_d(ts)
 			if not is_nan(pl):
@@ -64,9 +68,11 @@ func drive(dt: float, cars: Array) -> void:
 	_steer_to(track.point_at(ts, want_d))
 	# speed
 	var vt := target_speed(c.s, v * 0.14 + 3.0)
-	vt *= sqrt(c.tyre_grip() / float(Data.TYRES[c.tyre].grip))
-	if absf(lat) > 1.2 and absf(track.line_k[c.ti]) > 1.0 / 150.0:
-		vt *= 1.0 - 0.012 * absf(lat)
+	var tyre_f := sqrt(c.tyre_grip() / float(Data.TYRES[c.tyre].grip))
+	vt *= tyre_f
+	var off_line := absf(want_d - track.line_at(ts))
+	if off_line > 1.2 and absf(track.line_k[c.ti]) > 1.0 / 150.0:
+		vt *= 1.0 - 0.012 * off_line
 	# a mistake: brakes a little late for one corner
 	var slow_here := vt < v - 6.0
 	if slow_here and _last_slow != c.ti / 20:
@@ -80,6 +86,18 @@ func drive(dt: float, cars: Array) -> void:
 		if to_limit < 250.0:
 			vt = minf(vt, sqrt(Track.PIT_SPEED * Track.PIT_SPEED + 2.0 * 9.0 * maxf(to_limit, 0.0)))
 	vt = minf(vt, follow)
+	# faster than planned on a straight (a tow, a downhill run): stay flat
+	# out as long as the corners ahead can still be made
+	if c.vf > vt + 0.3 and follow == INF and mistake <= 0.0 and c.pit_state == 0 \
+			and absf(track.line_k[c.ti]) < 1.0 / 400.0:
+		var i := track.idx_at(c.s + v * 0.14 + 3.0)
+		var vb := brake_cap[i]
+		for k in range(1, 4):
+			vb = minf(vb, brake_cap[(i + k) % track.n])
+		if c.vf < vb * tyre_f - 0.8:
+			c.throttle = 1.0
+			c.brake = 0.0
+			return
 	_speed_to(vt)
 
 

@@ -20,6 +20,7 @@ var last_lbl: Label
 var minimap: MiniMap
 var tyre_w: TyreBox
 var speed_lbl: Label
+var tow_lbl: Label
 var unit_lbl: Label
 var msg_box: PanelContainer
 var msg_lbl: Label
@@ -134,6 +135,13 @@ func _build() -> void:
 	unit_lbl = UI.label("KM/H", 18, UI.DIM, "bc-700")
 	unit_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sp.add_child(unit_lbl)
+	tow_lbl = UI.label("SLIPSTREAM", 22, UI.BLUE, "bc-800i")
+	tow_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tow_lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	tow_lbl.position = Vector2(-100, -148)
+	tow_lbl.custom_minimum_size = Vector2(200, 0)
+	tow_lbl.modulate = Color(1, 1, 1, 0)
+	add_child(tow_lbl)
 	# engineer messages (top centre)
 	msg_box = UI.panel(Color(0.06, 0.07, 0.09, 0.88), 10, 14)
 	msg_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -169,6 +177,7 @@ func _build() -> void:
 	box_btn.pressed.connect(toggle_box)
 	add_child(box_btn)
 	pit_game = PitGame.new()
+	pit_game.race = race
 	pit_game.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pit_game.visible = false
 	pit_game.done.connect(func(extra): minigame_finished.emit(extra))
@@ -223,6 +232,9 @@ func _process(delta: float) -> void:
 	if c == null:
 		return
 	speed_lbl.text = "%d" % int(c.speed * 3.6)
+	unit_lbl.text = "KM/H  ·  %s" % ("N" if c.frozen else str(c.gear))
+	var tow := clampf((c.draft - 0.2) / 0.5, 0.0, 1.0) if c.pit_state < 2 else 0.0
+	tow_lbl.modulate.a = lerpf(tow_lbl.modulate.a, tow, 1.0 - exp(-delta * 8.0))
 	var lap_t := (race.time - c.lap_start) if race.mode == Race.RACE else (race.clock - c.lap_start if c.has_meta("timing") else 0.0)
 	if race.phase != Race.GO:
 		lap_t = 0.0
@@ -419,6 +431,7 @@ func _draw() -> void:
 class MiniMap extends Control:
 	var race: Race
 	var _poly := PackedVector2Array()
+	var _cols := PackedColorArray()
 	var _k := 1.0
 	var _off := Vector2.ZERO
 
@@ -427,14 +440,27 @@ class MiniMap extends Control:
 
 	func _fit() -> void:
 		var t := race.track
-		var mn := t.bounds.position
-		var sz := t.bounds.size
+		var r := Rect2(race.map_point(t.pts[0]), Vector2.ZERO)
+		for i in range(0, t.n, 4):
+			r = r.expand(race.map_point(t.pts[i]))
+		var mn := r.position
+		var sz := r.size
 		_k = minf((size.x - 20.0) / sz.x, (size.y - 20.0) / sz.y)
 		_off = (size - sz * _k) * 0.5 - mn * _k
 		_poly = PackedVector2Array()
+		_cols = PackedColorArray()
+		# the line is coloured by height: blue low, warm yellow high
+		var h0 := INF
+		var h1 := -INF
+		for i in t.n:
+			h0 = minf(h0, t.h[i])
+			h1 = maxf(h1, t.h[i])
 		for i in range(0, t.n, 4):
-			_poly.append(t.pts[i] * _k + _off)
+			_poly.append(race.map_point(t.pts[i]) * _k + _off)
+			var f := (t.h[i] - h0) / maxf(h1 - h0, 1.0)
+			_cols.append(Color(0.55, 0.78, 1.0).lerp(Color(1.0, 0.84, 0.42), f))
 		_poly.append(_poly[0])
+		_cols.append(_cols[0])
 
 	func _draw() -> void:
 		if race == null or race.track == null:
@@ -442,15 +468,15 @@ class MiniMap extends Control:
 		if _poly.is_empty() or size.x < 10.0:
 			_fit()
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.06, 0.07, 0.09, 0.6))
-		draw_polyline(_poly, Color(1, 1, 1, 0.22), 7.0, true)
-		draw_polyline(_poly, Color(1, 1, 1, 0.85), 2.5, true)
-		draw_circle(race.track.pts[0] * _k + _off, 4.0, UI.ACCENT)
+		draw_polyline(_poly, Color(1, 1, 1, 0.18), 7.0, true)
+		draw_polyline_colors(_poly, _cols, 2.8, true)
+		draw_circle(race.map_point(race.track.pts[0]) * _k + _off, 4.0, UI.ACCENT)
 		for c: Car in race.cars:
 			if c.is_player:
 				continue
-			draw_circle(c.position * _k + _off, 3.6, c.col)
+			draw_circle(race.map_point(c.position) * _k + _off, 3.6, c.col)
 		if race.player:
-			var p := race.player.position * _k + _off
+			var p := race.map_point(race.player.position) * _k + _off
 			draw_circle(p, 6.0, Color.WHITE)
 			draw_circle(p, 4.0, race.player.col)
 
@@ -516,6 +542,7 @@ class PitGame extends Control:
 	signal done(extra: float)
 	signal fired
 	const WHEELS := [Vector2(1.55, -0.8), Vector2(1.55, 0.8), Vector2(-1.75, -0.82), Vector2(-1.75, 0.82)]
+	var race: Race
 	var k := 0
 	var t := 0.0
 	var period := 0.7
@@ -591,39 +618,44 @@ class PitGame extends Control:
 
 	func _draw() -> void:
 		var vs := size
-		draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.35))
-		var pw := Vector2(620, 380)
-		var p0 := (vs - pw) * 0.5
-		draw_style_box(UI.box(Color(0.07, 0.08, 0.1, 0.95), 16, 16), Rect2(p0, pw))
 		var f := UI.font("bc-800i")
 		var f2 := UI.font("bc-700")
-		var title := "PIT STOP"
-		draw_string(f, p0 + Vector2(24, 48), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UI.TEXT)
-		var hint := "Press SPACE / tap when the ring closes"
-		draw_string(f2, p0 + Vector2(24, 78), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UI.DIM)
-		var sc := 62.0
-		var cc := p0 + Vector2(pw.x * 0.5, 222)
-		draw_set_transform(cc, 0.0, Vector2(sc, sc))
-		if car:
-			Car.paint(self, car.col, car.col2, car.helmet, 0.0, false)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# a panel at the bottom; the rings sit on the real wheels
+		var pw := Vector2(minf(560.0, vs.x - 40.0), 96.0)
+		var p0 := Vector2((vs.x - pw.x) * 0.5, vs.y - pw.y - 150.0)
+		draw_style_box(UI.box(Color(0.07, 0.08, 0.1, 0.88), 14, 14), Rect2(p0, pw))
+		draw_string(f, p0 + Vector2(22, 44), "PIT STOP", HORIZONTAL_ALIGNMENT_LEFT, -1, 36, UI.TEXT)
+		var hint := "SPACE / tap when the ring closes"
+		if not active:
+			hint = "+%.2f s" % extra if extra > 0.0 else "Perfect stop!"
+		draw_string(f2, p0 + Vector2(22, 78), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UI.DIM if active else (UI.GOOD if extra == 0.0 else UI.GOLD))
+		# four little lights: done wheels
 		for i in 4:
-			var wp: Vector2 = cc + WHEELS[i] * sc
+			var cc := p0 + Vector2(pw.x - 150.0 + i * 34.0, pw.y * 0.5)
+			var col := Color(1, 1, 1, 0.15)
+			if i < marks.size():
+				col = marks[i][1]
+			elif i == k and active:
+				col = Color(1, 1, 1, 0.6)
+			draw_circle(cc, 11, col)
+		if race == null or car == null or race.cam == null:
+			return
+		var centre := race.cam.unproject_position(race.car_point(car, 0.4))
+		for i in 4:
+			var wp := race.wheel_screen(car, i)
+			var out := (wp - centre).normalized()
 			if i < marks.size():
 				var m: Array = marks[i]
-				draw_circle(wp, 18, Color(m[1], 0.85))
-				var tw := f2.get_string_size(m[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-				var ly := -34.0 if WHEELS[i].y < 0.0 else 48.0
-				draw_string(f2, wp + Vector2(-tw * 0.5, ly), m[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, m[1])
+				draw_circle(wp, 16, Color(m[1], 0.8))
+				var tw := f2.get_string_size(m[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+				var lp := wp + out * 46.0
+				draw_string_outline(f2, lp + Vector2(-tw * 0.5, 8), m[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.6))
+				draw_string(f2, lp + Vector2(-tw * 0.5, 8), m[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, m[1])
 			elif i == k and active:
-				var target := 22.0
+				var target := 20.0
 				var frac := clampf(t / ring, 0.0, 1.0)
-				var r := lerpf(target * 3.4, target, frac)
+				var r := lerpf(target * 3.6, target, frac)
 				if t > ring:
 					r = target * (1.0 - (t - ring) / good * 0.3)
-				draw_arc(wp, target, 0, TAU, 40, Color(1, 1, 1, 0.7), 3.0, true)
+				draw_arc(wp, target, 0, TAU, 40, Color(1, 1, 1, 0.85), 3.0, true)
 				draw_arc(wp, r, 0, TAU, 48, UI.GOLD, 5.0, true)
-		if not active:
-			var total := "+%.2f s" % extra if extra > 0.0 else "Perfect stop!"
-			var tw := f.get_string_size(total, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
-			draw_string(f, p0 + Vector2(pw.x * 0.5 - tw * 0.5, pw.y - 22), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, UI.GOOD if extra == 0.0 else UI.GOLD)
