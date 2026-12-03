@@ -1,0 +1,813 @@
+extends Node
+## Backmarker: you own a small formula team at the back of the grid and you
+## drive car one yourself. This node runs the screens, the race weekend,
+## saving, sound and the test flags.
+
+const SAVE_KEY := "formula.career"
+const SETTINGS_KEY := "formula.settings"
+const QCAL := 1.012       # profile lap time -> a clean lap (tests/lap_probe.gd)
+
+var career := Career.new()
+var has_save := false
+var settings := {"line": "full", "abs": true, "tc": true, "steer": true, "length": "normal",
+	"zoom": "normal", "sound": true, "rivals": "easy"}
+var race: Race
+var hud: RaceHud
+var menus: Menus
+var hud_layer: CanvasLayer
+var menu_layer: CanvasLayer
+var weekend := {}
+var state := "title"
+var snd := {}
+var engine: AudioStreamPlayer
+var engine2: AudioStreamPlayer
+var squeal: AudioStreamPlayer
+var pool: Array = []
+var rng := RandomNumberGenerator.new()
+
+# test flags
+var shot_path := ""
+var shot_frame := 90
+var test_screen := ""
+var frame := 0
+var warmup := 0.0
+var test_bot := false
+var sim_races := 0
+
+
+func _ready() -> void:
+	rng.randomize()
+	_parse_args()
+	_setup_input()
+	_load_settings()
+	_setup_sound()
+	hud_layer = CanvasLayer.new()
+	hud_layer.layer = 5
+	add_child(hud_layer)
+	menu_layer = CanvasLayer.new()
+	menu_layer.layer = 10
+	add_child(menu_layer)
+	menus = Menus.new()
+	menu_layer.add_child(menus)
+	menus.setup(self)
+	_load_career()
+	if sim_races > 0:
+		_simulate(sim_races)
+		return
+	if test_screen != "":
+		_test_screen(test_screen)
+		return
+	go_title()
+
+
+func _parse_args() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			shot_path = a.substr(7)
+		elif a.begins_with("--frame="):
+			shot_frame = int(a.substr(8))
+		elif a.begins_with("--screen="):
+			test_screen = a.substr(9)
+		elif a.begins_with("--warmup="):
+			warmup = float(a.substr(9))
+		elif a == "--bot":
+			test_bot = true
+		elif a.begins_with("--sim="):
+			sim_races = int(a.substr(6))
+		elif a == "--touch":
+			settings["force_touch"] = true
+
+
+func _setup_input() -> void:
+	var keys := {
+		"gas": [KEY_W, KEY_UP], "brake": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT],
+		"right": [KEY_D, KEY_RIGHT], "pause": [KEY_ESCAPE, KEY_P], "box": [KEY_B],
+		"tyre1": [KEY_1], "tyre2": [KEY_2], "tyre3": [KEY_3], "pit_gun": [KEY_SPACE, KEY_ENTER],
+	}
+	for a in keys:
+		if not InputMap.has_action(a):
+			InputMap.add_action(a, 0.12)
+		for k in keys[a]:
+			var e := InputEventKey.new()
+			e.physical_keycode = k
+			InputMap.action_add_event(a, e)
+	var axes := [["gas", JOY_AXIS_TRIGGER_RIGHT, 1.0], ["brake", JOY_AXIS_TRIGGER_LEFT, 1.0],
+		["left", JOY_AXIS_LEFT_X, -1.0], ["right", JOY_AXIS_LEFT_X, 1.0]]
+	for ax in axes:
+		var e := InputEventJoypadMotion.new()
+		e.axis = ax[1]
+		e.axis_value = ax[2]
+		InputMap.action_add_event(ax[0], e)
+	for bt in [["pit_gun", JOY_BUTTON_A], ["box", JOY_BUTTON_Y], ["pause", JOY_BUTTON_START],
+			["gas", JOY_BUTTON_RIGHT_SHOULDER], ["brake", JOY_BUTTON_LEFT_SHOULDER],
+			["tyre1", JOY_BUTTON_DPAD_LEFT], ["tyre2", JOY_BUTTON_DPAD_UP], ["tyre3", JOY_BUTTON_DPAD_RIGHT]]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = bt[1]
+		InputMap.action_add_event(bt[0], e)
+
+
+# --- saving -------------------------------------------------------------------
+
+func _store(key: String, file: String, txt: String) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try{localStorage.setItem('%s', %s)}catch(e){}" % [key, JSON.stringify(txt)], true)
+	else:
+		var f := FileAccess.open("user://" + file, FileAccess.WRITE)
+		if f:
+			f.store_string(txt)
+
+
+func _fetch(key: String, file: String) -> String:
+	if OS.has_feature("web"):
+		var v = JavaScriptBridge.eval("(function(){try{return localStorage.getItem('%s')||''}catch(e){return ''}})()" % key, true)
+		return str(v) if v != null else ""
+	if FileAccess.file_exists("user://" + file):
+		return FileAccess.get_file_as_string("user://" + file)
+	return ""
+
+
+func save() -> void:
+	if sim_races > 0 and test_screen == "":
+		return
+	_store(SAVE_KEY, "career.json", JSON.stringify(career.to_dict()))
+	has_save = true
+
+
+func _load_career() -> void:
+	var txt := _fetch(SAVE_KEY, "career.json")
+	if txt == "":
+		return
+	var d = JSON.parse_string(txt)
+	if d is Dictionary:
+		var c := Career.new()
+		if c.from_dict(d):
+			career = c
+			has_save = true
+
+
+func save_settings() -> void:
+	_store(SETTINGS_KEY, "settings.json", JSON.stringify(settings))
+	_apply_sound()
+
+
+func _load_settings() -> void:
+	if test_screen != "" or sim_races > 0:
+		return
+	var txt := _fetch(SETTINGS_KEY, "settings.json")
+	if txt == "":
+		return
+	var d = JSON.parse_string(txt)
+	if d is Dictionary:
+		for k in d:
+			settings[k] = d[k]
+
+
+func note(text: String) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.Hesap && Hesap.not && Hesap.not(%s)" % JSON.stringify(text), true)
+
+
+func feedback(where: String) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.Hesap && Hesap.nasildi && Hesap.nasildi({oyun: 'formula', yer: '%s'})" % where, true)
+
+
+# --- sound --------------------------------------------------------------------
+
+func _setup_sound() -> void:
+	for n in ["engine", "squeal", "beep", "go", "gun", "bump", "click", "buy", "lap", "cheer"]:
+		snd[n] = load("res://sfx/%s.wav" % n)
+	for n in ["engine", "squeal"]:
+		var s: AudioStreamWAV = snd[n]
+		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		s.loop_begin = 0
+		s.loop_end = int(s.get_length() * float(s.mix_rate))
+	engine = AudioStreamPlayer.new()
+	engine.stream = snd["engine"]
+	engine.volume_db = -80.0
+	add_child(engine)
+	engine2 = AudioStreamPlayer.new()
+	engine2.stream = snd["engine"]
+	engine2.volume_db = -80.0
+	add_child(engine2)
+	squeal = AudioStreamPlayer.new()
+	squeal.stream = snd["squeal"]
+	squeal.volume_db = -80.0
+	add_child(squeal)
+	for k in 8:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		pool.append(p)
+	_apply_sound()
+
+
+func _apply_sound() -> void:
+	AudioServer.set_bus_mute(0, not bool(settings.get("sound", true)))
+
+
+func sfx_play(n: String, vol := 0.0, pitch := 1.0) -> void:
+	for p: AudioStreamPlayer in pool:
+		if not p.playing:
+			p.stream = snd[n]
+			p.volume_db = vol
+			p.pitch_scale = pitch
+			p.play()
+			return
+
+
+func _engine_sound(delta: float) -> void:
+	if race == null or race.player == null or race.paused or state == "title":
+		for p in [engine, engine2, squeal]:
+			p.volume_db = move_toward(p.volume_db, -80.0, delta * 120.0)
+		return
+	for p in [engine, engine2, squeal]:
+		if not p.playing:
+			p.play()
+	var c := race.player
+	var v := c.speed
+	var gear := clampi(int(v / 11.5), 0, 7)
+	var frac := (v - gear * 11.5) / 11.5
+	var rpm := 0.5 + 0.5 * frac
+	if c.frozen and race.phase == Race.GRID:
+		rpm = 0.45 + 0.08 * sin(race.clock * 9.0)
+	engine.pitch_scale = clampf(0.55 + rpm * (0.9 + gear * 0.07), 0.4, 2.6)
+	engine.volume_db = lerpf(-20.0, -9.0, clampf(c.throttle + 0.15, 0.0, 1.0))
+	var sl := clampf((c.slip - 2.0) / 6.0, 0.0, 1.0)
+	if c.lock > 0.0 or c.spin > 0.3:
+		sl = maxf(sl, 0.8)
+	if c.surf == Track.GRASS or c.surf == Track.GRAVEL:
+		sl = 0.0
+	squeal.volume_db = lerpf(-60.0, -12.0, sl) if sl > 0.02 else -80.0
+	# the nearest other car
+	var best := 1e9
+	var other: Car = null
+	for o: Car in race.cars:
+		if o == c:
+			continue
+		var dd := o.position.distance_to(c.position)
+		if dd < best:
+			best = dd
+			other = o
+	if other:
+		engine2.pitch_scale = clampf(0.6 + other.speed / 60.0, 0.4, 2.4)
+		engine2.volume_db = lerpf(-14.0, -40.0, clampf(best / 60.0, 0.0, 1.0))
+	if c.bump > 2.5:
+		sfx_play("bump", lerpf(-14.0, -2.0, clampf(c.bump / 15.0, 0.0, 1.0)))
+	c.bump = 0.0
+
+
+# --- screens ------------------------------------------------------------------
+
+func _end_race() -> void:
+	if hud:
+		hud.queue_free()
+		hud = null
+	if race:
+		race.queue_free()
+		race = null
+	get_tree().paused = false
+
+
+func _start_attract() -> void:
+	_end_race()
+	race = Race.new()
+	add_child(race)
+	var entries: Array = []
+	var lv := 2
+	for k in 7:
+		var r: Dictionary = Data.RIVALS[lv][k]
+		var p := Data.car_params({"engine": 16, "aero": 16, "brakes": 16, "chassis": 16})
+		for j in 2:
+			entries.append({"team": k + 1, "id": "a%d" % (k * 2 + j), "name": "", "code": "", "col": Color(r.c),
+				"col2": Color(r.c2), "team_name": r.name, "params": p, "pace": 0.93 + rng.randf() * 0.05,
+				"cons": 0.9, "grid": k * 2 + j, "tyre": "M"})
+	var t := rng.randi() % TrackData.TRACKS.size()
+	race.setup(TrackData.TRACKS[t], entries, {"mode": Race.ATTRACT, "laps": 99, "seed": rng.randi()})
+	for k in 240:
+		race.step(Race.DT)
+
+
+func go_title() -> void:
+	state = "title"
+	_start_attract()
+	var summary := ""
+	if has_save:
+		summary = "%s  ·  %s  ·  Season %d, round %d" % [career.team_name, career.lg().name, career.season, career.round + 1]
+	menus.show_title(has_save, summary)
+
+
+func continue_career() -> void:
+	_route()
+
+
+func _route() -> void:
+	match career.stage:
+		"pick_mate":
+			_end_race()
+			state = "menu"
+			menus.show_pick_mate(career, career.mate.is_empty())
+		"pick_sponsors":
+			_end_race()
+			state = "menu"
+			menus.show_pick_sponsors(career)
+		"season_end":
+			_end_race()
+			state = "menu"
+			menus.show_season_end(career, career.season_summary())
+		_:
+			go_hq()
+
+
+func new_career() -> void:
+	_end_race()
+	state = "menu"
+	menus._sel = {}
+	menus.show_new_team()
+
+
+func team_chosen(nm: String, col: String) -> void:
+	career = Career.new()
+	career.new_game(nm, col)
+	save()
+	note("New team: %s" % nm)
+	_route()
+
+
+func mate_chosen(d: Dictionary) -> void:
+	career.sign_mate(d)
+	career.stage = "pick_sponsors"
+	save()
+	_route()
+
+
+func sponsors_chosen(a: Dictionary, b: Dictionary) -> void:
+	var sa := a.duplicate()
+	var sb := b.duplicate()
+	sa.met = 0
+	sb.met = 0
+	career.sponsors = [sa, sb]
+	career.stage = "hq"
+	save()
+	note("Season %d · %s" % [career.season, career.lg().name])
+	go_hq("overview")
+
+
+func go_hq(t := "") -> void:
+	_end_race()
+	state = "menu"
+	menus.show_hq(career, t)
+
+
+func race_laps(c: Career) -> int:
+	var base: int = Data.LEAGUES[c.league].laps
+	match str(settings.get("length", "normal")):
+		"short":
+			return maxi(base - 2, 3)
+		"long":
+			return base + 3
+	return base
+
+
+# --- race weekend -------------------------------------------------------------
+
+func start_weekend() -> void:
+	_end_race()
+	state = "menu"
+	var laps := race_laps(career)
+	weekend = {"track": career.track_index(), "laps": laps}
+	var t := Track.new()
+	t.build_light(TrackData.TRACKS[weekend.track])
+	var entries := career.entries()
+	_rival_pace(entries)
+	var times := {}
+	for e in entries:
+		var v := t.speed_profile(e.params, float(e.pace) * float(Data.TYRES["S"].grip))
+		var lt := t.profile_lap_time(v) * QCAL
+		if e.get("is_player", false):
+			weekend["player_est"] = lt
+		else:
+			lt *= 1.0 + rng.randfn(0.0, 0.004)
+		times[e.id] = lt
+	t.free()
+	weekend["times"] = times
+	weekend["entries"] = entries
+	var g := _grid(weekend.player_est)
+	var me := 0
+	for k in g.size():
+		if g[k].id == "you":
+			me = k + 1
+	var expect := "around P%d" % me if me > 0 else "-"
+	menus.show_briefing(career, laps, expect)
+
+
+func _rival_pace(entries: Array) -> void:
+	var k: float = Data.RIVAL_PACE.get(str(settings.get("rivals", "easy")), 1.0)
+	for e in entries:
+		if not e.get("is_player", false) and not e.get("is_mate", false):
+			e.pace = float(e.pace) * k
+
+
+func _grid(my_time: float) -> Array:
+	var rows: Array = []
+	for e in weekend.entries:
+		var tt: float = my_time if e.get("is_player", false) else float(weekend.times[e.id])
+		rows.append({"id": e.id, "name": e.name, "team_name": e.team_name, "col": e.col, "time": tt,
+			"is_mate": e.get("is_mate", false)})
+	rows.sort_custom(func(a, b): return a.time < b.time)
+	return rows
+
+
+func start_quali() -> void:
+	_end_race()
+	state = "quali"
+	menus.hide_all()
+	var e: Dictionary = career.entries()[0]
+	e["tyre"] = "S"
+	e["grid"] = 0
+	race = Race.new()
+	add_child(race)
+	race.setup(TrackData.TRACKS[weekend.track], [e], {"mode": Race.QUALI, "laps": weekend.laps,
+		"settings": settings, "bot": test_bot, "seed": rng.randi()})
+	race.ended.connect(_on_quali_end)
+	_make_hud()
+	note("Qualifying · %s" % TrackData.TRACKS[weekend.track].name)
+
+
+func skip_quali() -> void:
+	_quali_done(float(weekend.player_est) * 1.012)
+
+
+func _on_quali_end(res: Dictionary) -> void:
+	var best := 0.0
+	for t in res.quali:
+		if best == 0.0 or t < best:
+			best = t
+	if best == 0.0:
+		best = float(weekend.player_est) * 1.04
+	call_deferred("_quali_done", best)
+
+
+func _quali_done(my_time: float) -> void:
+	_end_race()
+	state = "menu"
+	var g := _grid(my_time)
+	weekend["grid"] = g
+	weekend["my_time"] = my_time
+	menus.show_grid(career, g, my_time)
+
+
+func show_strategy() -> void:
+	var laps: int = weekend.laps
+	if not weekend.has("plan"):
+		var stop := clampi(int(round(laps * 0.45)), 1, laps - 1)
+		weekend["plan"] = {"you": {"tyre": "M", "lap": stop, "next": "H"},
+			"mate": {"tyre": "M", "lap": stop, "next": "H"}}
+	var p := Data.car_params(career.parts)
+	var life := {}
+	for t: String in ["S", "M", "H"]:
+		life[t] = 0.72 * 0.6 * laps / (float(Data.TYRES[t].wear) * float(p.wear) * 0.9)
+	menus.show_strategy(career, laps, weekend.plan, life)
+
+
+func start_race() -> void:
+	_end_race()
+	state = "race"
+	menus.hide_all()
+	var entries := career.entries()
+	var grid_pos := {}
+	for k in weekend.grid.size():
+		grid_pos[weekend.grid[k].id] = k
+	var plan: Dictionary = weekend.plan
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = rng.randi()
+	for e in entries:
+		e["grid"] = grid_pos.get(e.id, 15)
+		var pl: Dictionary
+		if e.get("is_player", false):
+			pl = plan.you
+		elif e.get("is_mate", false):
+			pl = plan.mate
+		else:
+			var ap := career.ai_plan(weekend.laps, r2)
+			pl = {"tyre": ap.tyre, "lap": ap.lap, "next": ap.next}
+		e["tyre"] = pl.tyre
+		e["plan_lap"] = pl.lap
+		e["plan_tyre"] = pl.next
+	_rival_pace(entries)
+	race = Race.new()
+	add_child(race)
+	race.setup(TrackData.TRACKS[weekend.track], entries, {"mode": Race.RACE, "laps": weekend.laps,
+		"settings": settings, "bot": test_bot, "seed": rng.randi()})
+	race.player.pit_next = plan.you.next
+	race.ended.connect(_on_race_end)
+	_make_hud()
+	note("Race · %s · grid P%d" % [TrackData.TRACKS[weekend.track].name, race.player.grid + 1])
+
+
+func _make_hud() -> void:
+	hud = RaceHud.new()
+	hud_layer.add_child(hud)
+	hud.setup(race, settings)
+	hud.pause_pressed.connect(pause)
+	hud.minigame_finished.connect(func(extra): race.minigame_done(extra))
+	hud.gun.connect(func(): sfx_play("gun", -4.0, rng.randf_range(0.95, 1.1)))
+
+
+func _on_race_end(res: Dictionary) -> void:
+	call_deferred("_race_done", res)
+
+
+func _race_done(res: Dictionary) -> void:
+	if sim_races > 0:
+		return
+	if race and race.has_meta("retired"):
+		# retired: you drop to the back
+		var rows: Array = res.rows
+		var me := {}
+		for row in rows:
+			if row.is_player:
+				me = row
+		rows.erase(me)
+		rows.append(me)
+		for k in rows.size():
+			rows[k].pos = k + 1
+	var rep := career.apply_race(res)
+	save()
+	var me_pos := int(rep.pos)
+	note("%s · %s · P%d (grid P%d) · teammate P%d · %s" % [career.lg().name, TrackData.TRACKS[weekend.track].name,
+		me_pos, int(weekend.get("grid_pos", 0)) if weekend.has("grid_pos") else _grid_pos_of("you"), int(rep.mate_pos), Data.money(float(rep.net))])
+	_end_race()
+	state = "results"
+	menus.show_results(career, res, rep)
+
+
+func _grid_pos_of(id: String) -> int:
+	if not weekend.has("grid"):
+		return 0
+	for k in weekend.grid.size():
+		if weekend.grid[k].id == id:
+			return k + 1
+	return 0
+
+
+func after_results() -> void:
+	weekend = {}
+	if career.stage == "season_end":
+		_route()
+	else:
+		go_hq("overview")
+
+
+func next_season() -> void:
+	var sm := career.next_season()
+	save()
+	note("Season %d over · team %s%s" % [career.season - 1, Data.ordinal(int(sm.pos)), " · promoted" if sm.up else ""])
+	_route()
+
+
+func pause() -> void:
+	if race == null or state == "title" or race.paused:
+		return
+	if race.pit_minigame:
+		return
+	race.paused = true
+	if hud:
+		hud.release_touches()
+	menus.show_pause(race.mode)
+
+
+func resume() -> void:
+	if race:
+		race.paused = false
+	menus.hide_all()
+
+
+func abort_session() -> void:
+	if race == null:
+		return
+	race.paused = false
+	menus.hide_all()
+	if race.mode == Race.RACE:
+		race.set_meta("retired", true)
+	race.finish_now()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		if race and (state == "quali" or state == "race"):
+			if race.paused:
+				resume()
+			else:
+				pause()
+	if race and hud and state == "race" and not race.paused:
+		if event.is_action_pressed("box"):
+			hud.toggle_box()
+		for k in 3:
+			if event.is_action_pressed("tyre%d" % (k + 1)) and race.player:
+				race.player.pit_next = ["S", "M", "H"][k]
+
+
+func _process(delta: float) -> void:
+	frame += 1
+	_engine_sound(delta)
+	if race and hud:
+		for e in race.events:
+			_event(e)
+		race.events.clear()
+	elif race:
+		race.events.clear()
+	if shot_path != "" and frame == shot_frame:
+		get_viewport().get_texture().get_image().save_png(shot_path)
+		print("shot ", shot_path)
+		get_tree().quit()
+
+
+func _event(e: Dictionary) -> void:
+	match e.kind:
+		"light":
+			sfx_play("beep", -6.0)
+		"go":
+			sfx_play("go", -4.0)
+			hud.say("Lights out!", 1.6)
+		"lap":
+			sfx_play("lap", -10.0)
+			if e.best:
+				hud.say("Lap %d: %s  ·  your best" % [e.lap, Data.lap_time(e.time)], 2.6)
+			var plan_lap: int = weekend.get("plan", {}).get("you", {}).get("lap", 0)
+			if race.player and race.player.stops == 0 and race.player.laps + 1 == plan_lap and not race.player.pit_request:
+				hud.say("Plan says: box this lap. Press B.", 4.0)
+		"quali_lap":
+			sfx_play("lap", -8.0)
+			hud.say("Lap %d: %s" % [e.n, Data.lap_time(e.time)], 3.0)
+		"pit_in":
+			if e.car == race.player:
+				hud.say("Pit lane. Limiter on.", 2.0)
+			elif e.car.is_mate:
+				hud.say("%s is in the pits." % e.car.driver.split(" ")[0], 2.5)
+		"minigame":
+			hud.start_minigame(e.base, e.level)
+		"pit_out":
+			if e.car == race.player:
+				hud.say("Stop: %.1f s. Go go go!" % e.time, 2.4)
+		"finished":
+			sfx_play("cheer", -6.0)
+			hud.say("Chequered flag! P%d" % race.position_of(race.player), 3.0)
+		"leader_finished":
+			if e.car != race.player:
+				hud.say("%s has won. Finish this lap." % e.car.driver, 3.0)
+
+
+# --- tests --------------------------------------------------------------------
+
+func _demo_career() -> void:
+	career = Career.new()
+	career.new_game("Uzi Racing", "f08a24")
+	career.sign_mate(career.market[0])
+	career.sponsors = [career.offers[0][1], career.offers[1][0]]
+	career.stage = "hq"
+
+
+func _test_screen(scr: String) -> void:
+	_demo_career()
+	match scr:
+		"title":
+			has_save = true
+			go_title()
+		"team":
+			new_career()
+		"mate":
+			career.stage = "pick_mate"
+			career.mate = {}
+			_route()
+		"sponsors":
+			career.stage = "pick_sponsors"
+			_route()
+		"hq", "car", "crew", "drivers", "sponsors_tab", "standings":
+			var tabmap := {"hq": "overview", "sponsors_tab": "sponsors"}
+			go_hq(tabmap.get(scr, scr))
+		"briefing":
+			start_weekend()
+		"grid":
+			start_weekend()
+			skip_quali()
+		"strategy":
+			start_weekend()
+			skip_quali()
+			show_strategy()
+		"quali":
+			start_weekend()
+			start_quali()
+			_warm()
+		"race", "pit":
+			start_weekend()
+			skip_quali()
+			show_strategy()
+			start_race()
+			_warm()
+			if scr == "pit":
+				race.player.pit_state = 3
+				race.player.position = race.track.point_at(race.track.box_s(0), race.track.pit_side * Track.BOX_D)
+				race.player.stop_left = 999.0
+				race.pit_minigame = true
+				hud.start_minigame(3.6, 2)
+		"results":
+			start_weekend()
+			skip_quali()
+			show_strategy()
+			start_race()
+			race.bot = true
+			for k in 60 * 60 * 12:
+				race.step(Race.DT)
+				if race.ended_sent:
+					break
+			if not race.ended_sent:
+				race.finish_now()
+		"cover":
+			career.round = 3
+			start_weekend()
+			skip_quali()
+			show_strategy()
+			start_race()
+			race.bot = true
+			for k in int(warmup * 60.0):
+				race.step(Race.DT)
+			race.follow = race.order[2]
+			race.cam_pos = race.follow.position + Vector2(-30, 10)
+			race.zoom_mul = 1.5
+			hud.visible = false
+			menus.visible = true
+			if race.guide:
+				race.guide.visible = false
+			var shade := Menus.Shade.new()
+			shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			menus.add_child(shade)
+			var v := UI.vbox(0)
+			v.position = Vector2(80, 0)
+			v.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+			v.position = Vector2(90, -150)
+			menus.add_child(v)
+			v.add_child(UI.label("UZI GAMES", 44, UI.ACCENT, "bc-800"))
+			v.add_child(UI.label("BACKMARKER", 210, UI.TEXT, "bc-800i"))
+			v.add_child(UI.label("From the back of the grid to the title.", 56, UI.DIM, "bc-600"))
+		"season":
+			career.round = career.rounds()
+			career.stage = "season_end"
+			_route()
+
+
+func _warm() -> void:
+	var n := int(warmup * 60.0)
+	for k in n:
+		race.step(Race.DT)
+	race.cam_pos = race.follow.position
+
+
+func _simulate(n: int) -> void:
+	## Headless: play `n` rounds with the bot in your car, print the story.
+	_demo_career()
+	settings["length"] = "short" if OS.get_cmdline_user_args().has("--short") else "normal"
+	test_bot = true
+	var t0 := Time.get_ticks_msec()
+	for k in n:
+		if career.stage == "season_end":
+			var sm := career.next_season()
+			print("== season over: team %s, prize %s, %s" % [Data.ordinal(int(sm.pos)), Data.money(float(sm.prize)), "PROMOTED" if sm.up else "stays"])
+			career.sign_mate(career.market[1])
+			career.sponsors = [career.offers[0][1], career.offers[1][1]]
+			career.stage = "hq"
+		# spend money like a sensible player: cheapest part first
+		var bought := true
+		while bought:
+			bought = false
+			var best := ""
+			for part in Data.PART_ORDER:
+				if career.can_upgrade(part) and (best == "" or career.parts[part] < career.parts[best]):
+					best = part
+			if best != "" and career.money - career.upgrade_cost(best) > 150000:
+				career.upgrade(best)
+				bought = true
+		if career.crew < 3 and career.money - career.train_cost() > 400000:
+			career.train()
+		start_weekend()
+		skip_quali()
+		show_strategy()
+		start_race()
+		var steps := 0
+		while race != null and not race.ended_sent and steps < 60 * 60 * 25:
+			race.step(Race.DT)
+			race.events.clear()
+			steps += 1
+		if race and not race.ended_sent:
+			race.finish_now()
+		var res := race.results()
+		race.ended_sent = true
+		var grid_me := race.player.grid + 1
+		_end_race()
+		var rep := career.apply_race(res)
+		print("S%d R%d %-18s %s  grid P%2d -> P%2d, mate P%2d, net %8s, money %8s, parts %s crew %d" % [
+			career.season, career.round, TrackData.TRACKS[weekend.track].name, career.lg().name, grid_me,
+			int(rep.pos), int(rep.mate_pos), Data.money(float(rep.net)), Data.money(float(career.money)),
+			str(career.parts.values()), career.crew])
+		weekend = {}
+	print("done in %d ms" % (Time.get_ticks_msec() - t0))
+	get_tree().quit()
