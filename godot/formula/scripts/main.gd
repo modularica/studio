@@ -39,6 +39,10 @@ var warmup := 0.0
 var test_bot := false
 var test_track := -1
 var test_autodrive := false
+var test_guided := false
+var cards_open := 0           # engineer's cards on screen (the race waits)
+var test_races := 0
+var test_card := ""
 var sim_races := 0
 
 
@@ -83,6 +87,12 @@ func _parse_args() -> void:
 			test_autodrive = true
 		elif a == "--low":
 			settings["graphics"] = "low"
+		elif a == "--guided":
+			test_guided = true
+		elif a.begins_with("--races="):
+			test_races = int(a.substr(8))
+		elif a.begins_with("--card="):
+			test_card = a.substr(7)
 		elif a.begins_with("--sim="):
 			sim_races = int(a.substr(6))
 		elif a == "--touch":
@@ -415,6 +425,8 @@ func _route() -> void:
 			_end_race()
 			state = "menu"
 			menus.show_season_end(career, career.season_summary())
+			if career.guided:
+				guide_card("season", func(_c: String): pass)
 		_:
 			go_hq()
 
@@ -423,15 +435,49 @@ func new_career() -> void:
 	_end_race()
 	state = "menu"
 	menus._sel = {}
+	menus.show_start_choice()
+
+
+func start_choice(guided: bool) -> void:
+	menus._sel = {"guided": guided}
 	menus.show_new_team()
 
 
 func team_chosen(nm: String, col: String) -> void:
 	career = Career.new()
-	career.new_game(nm, col)
+	var guided := bool(menus._sel.get("guided", false))
+	career.new_game(nm, col, guided)
 	save()
-	note("New team: %s" % nm)
+	note("New team: %s%s" % [nm, " · guided" if guided else ""])
 	_route()
+
+
+func is_touch() -> bool:
+	return DisplayServer.is_touchscreen_available() or bool(settings.get("force_touch", false))
+
+
+## The engineer's card `key`, once per career (`force` shows it again);
+## `then` gets the button pressed ("ok" or "second", "" when skipped).
+func guide_card(key: String, then: Callable, parent: Control = null, second := "") -> void:
+	if career == null or career.seen.has(key):
+		then.call("")
+		return
+	career.seen[key] = true
+	save()
+	var host: Control = parent if parent != null else menus
+	var card: Guide.Card = Guide.card(host, key, is_touch(), second)
+	cards_open += 1
+	card.tree_exiting.connect(func(): cards_open = maxi(cards_open - 1, 0))
+	card.closed.connect(func(choice: String): then.call(choice))
+
+
+## Several cards one after another.
+func guide_cards(keys: Array, then: Callable, parent: Control = null) -> void:
+	if keys.is_empty():
+		then.call("")
+		return
+	var rest := keys.slice(1)
+	guide_card(keys[0], func(_c: String): guide_cards(rest, then, parent), parent)
 
 
 func mate_chosen(d: Dictionary) -> void:
@@ -456,11 +502,43 @@ func sponsors_chosen(a: Dictionary, b: Dictionary) -> void:
 func go_hq(t := "") -> void:
 	_end_race()
 	state = "menu"
+	# the guided first season: what opens after each race, with its card
+	var fresh := career.refresh_unlocks()
+	if not fresh.is_empty():
+		save()
 	menus.show_hq(career, t)
+	if not career.guided:
+		return
+	var steps: Array = []
+	if not career.seen.has("welcome"):
+		steps.append(["welcome", "overview"])
+	for f: String in ["car", "sponsors", "crew", "drivers"]:
+		if fresh.has(f) or (career.has(f) and not career.seen.has(f) and career.season == 1):
+			steps.append([f, {"car": "car", "sponsors": "sponsors", "crew": "crew", "drivers": "drivers"}[f]])
+	_hq_steps(steps)
+
+
+func _hq_steps(steps: Array) -> void:
+	if steps.is_empty():
+		return
+	var st: Array = steps[0]
+	var rest := steps.slice(1)
+	var second := "I KNOW F1: OPEN EVERYTHING" if st[0] == "welcome" else ""
+	guide_card(st[0], func(choice: String):
+		if choice == "second":
+			career.guided = false
+			save()
+			menus.show_hq(career, "overview")
+			return
+		menus.show_hq(career, st[1])
+		_hq_steps(rest), null, second)
 
 
 func race_laps(c: Career) -> int:
 	var base: int = Data.LEAGUES[c.league].laps
+	# the guide's first two races are short
+	if c.guided and c.season == 1 and c.races < 2:
+		return 3 + c.races
 	match str(settings.get("length", "normal")):
 		"short":
 			return maxi(base - 2, 3)
@@ -474,6 +552,7 @@ func race_laps(c: Career) -> int:
 func start_weekend() -> void:
 	_end_race()
 	state = "menu"
+	career.refresh_unlocks()
 	var laps := race_laps(career)
 	weekend = {"track": career.track_index() if test_track < 0 else test_track, "laps": laps}
 	var t := Track.new()
@@ -499,6 +578,18 @@ func start_weekend() -> void:
 			me = k + 1
 	var expect := "around P%d" % me if me > 0 else "-"
 	menus.show_briefing(career, laps, expect)
+	if career.has("quali"):
+		guide_card("quali", func(_c: String): pass)
+
+
+## No qualifying yet (guided first race): everyone else on their times, you last.
+func race_from_back() -> void:
+	weekend["grid"] = _grid(1e9)
+	weekend["my_time"] = 0.0
+	if career.has("tyres"):
+		show_strategy()
+	else:
+		start_race()
 
 
 func _rival_pace(entries: Array) -> void:
@@ -559,15 +650,60 @@ func _quali_done(my_time: float) -> void:
 
 func show_strategy() -> void:
 	var laps: int = weekend.laps
-	if not weekend.has("plan"):
-		var stop := clampi(int(round(laps * 0.45)), 1, laps - 1)
-		weekend["plan"] = {"you": {"tyre": "M", "lap": stop, "next": "H"},
-			"mate": {"tyre": "M", "lap": stop, "next": "H"}}
 	var p := Data.car_params(career.parts)
 	var life := {}
 	for t: String in ["S", "M", "H"]:
 		life[t] = 0.72 * 0.6 * laps / (float(Data.TYRES[t].wear) * float(p.wear) * 0.9)
-	menus.show_strategy(career, laps, weekend.plan, life)
+	if not weekend.has("plans"):
+		weekend["plans"] = _plans(laps, life)
+	if not weekend.has("plan"):
+		var best: Dictionary = weekend.plans[0]
+		weekend["plan"] = {"you": {"tyre": best.tyre, "lap": best.lap, "next": best.next},
+			"mate": {"tyre": best.tyre, "lap": best.lap, "next": best.next}}
+	menus.show_strategy(career, laps, weekend.plan, life, weekend.plans)
+	if career.guided:
+		guide_cards(["tyres", "rule", "strategy"], func(_c: String): pass)
+
+
+## Ready-made one-stop plans, best first: for each pair of tyres the best
+## lap to stop, from lap times on each tyre and how they wear.
+func _plans(laps: int, life: Dictionary) -> Array:
+	var t := Track.new()
+	t.build_light(TrackData.TRACKS[weekend.track])
+	var e: Dictionary = career.entries()[0]
+	var lt := {}
+	for c: String in ["S", "M", "H"]:
+		lt[c] = t.profile_lap_time(t.speed_profile(e.params, float(e.pace) * float(Data.TYRES[c].grip))) * QCAL
+	t.free()
+	var pairs := [["M", "H", "Safe", "Mediums first, then hards that last to the end."],
+		["S", "H", "Fast start", "Softs to pass cars early, then hards to the end."],
+		["H", "M", "Long first stint", "Hards first, quicker mediums for the last laps."],
+		["S", "M", "Attack", "The two fastest tyres. Will they last?"]]
+	var out: Array = []
+	for pr: Array in pairs:
+		var best_l := 1
+		var best_t := INF
+		for l in range(1, laps):
+			var tt := _stint(lt[pr[0]], l, life[pr[0]]) + _stint(lt[pr[1]], laps - l, life[pr[1]])
+			if tt < best_t:
+				best_t = tt
+				best_l = l
+		out.append({"tyre": pr[0], "next": pr[1], "lap": best_l, "name": pr[2], "why": pr[3], "time": best_t})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.time < b.time)
+	for o: Dictionary in out:
+		o["delta"] = float(o.time) - float(out[0].time)
+	return out
+
+
+## Time for `n` laps on one set: grip falls as the tyre wears (like
+## Car.tyre_grip), and fast once it is past its life.
+func _stint(lap: float, n: int, life: float) -> float:
+	var tt := 0.0
+	for k in n:
+		var w := (float(k) + 0.5) / maxf(life, 0.1) * 0.72
+		var g := 1.0 - 0.085 * w if w < 0.72 else maxf(1.0 - 0.0612 - 0.62 * (w - 0.72), 0.6)
+		tt += lap / sqrt(g)
+	return tt
 
 
 func start_race() -> void:
@@ -578,6 +714,10 @@ func start_race() -> void:
 	var grid_pos := {}
 	for k in weekend.grid.size():
 		grid_pos[weekend.grid[k].id] = k
+	var stops := career.has("tyres")
+	if not stops:
+		# no pit stops yet: everyone on mediums to the flag
+		weekend["plan"] = {"you": {"tyre": "M", "lap": 99, "next": "M"}, "mate": {"tyre": "M", "lap": 99, "next": "M"}}
 	var plan: Dictionary = weekend.plan
 	var r2 := RandomNumberGenerator.new()
 	r2.seed = rng.randi()
@@ -588,20 +728,40 @@ func start_race() -> void:
 			pl = plan.you
 		elif e.get("is_mate", false):
 			pl = plan.mate
+		elif not stops:
+			pl = {"tyre": "M", "lap": 99, "next": "M"}
 		else:
 			var ap := career.ai_plan(weekend.laps, r2)
 			pl = {"tyre": ap.tyre, "lap": ap.lap, "next": ap.next}
 		e["tyre"] = pl.tyre
-		e["plan_lap"] = pl.lap
+		# the AI asks to come in once it has done plan_lap laps and stops at the
+		# end of the next one; your teammate's plan says "stop after lap N"
+		e["plan_lap"] = maxi(int(pl.lap) - 1, 0) if e.get("is_mate", false) else pl.lap
 		e["plan_tyre"] = pl.next
 	_rival_pace(entries)
 	race = Race.new()
 	add_child(race)
 	race.setup(TrackData.TRACKS[weekend.track], entries, {"mode": Race.RACE, "laps": weekend.laps,
-		"settings": settings, "bot": test_bot, "seed": rng.randi()})
+		"settings": settings, "bot": test_bot, "seed": rng.randi(), "stops": stops})
 	race.player.pit_next = plan.you.next
 	race.ended.connect(_on_race_end)
 	_make_hud()
+	hud.tips = career.guided and career.season == 1
+	# before the lights: how to drive (everyone, once), the first race, tyres
+	var cards: Array = ["drive"]
+	if career.guided:
+		cards.append("race1")
+		if stops:
+			cards.append("tyrebox")
+	var todo: Array = []
+	for k: String in cards:
+		if not career.seen.has(k):
+			todo.append(k)
+	if not todo.is_empty() and not test_bot and sim_races == 0:
+		race.paused = true
+		guide_cards(todo, func(_c: String):
+			if race:
+				race.paused = false, hud)
 	note("Race · %s · grid P%d" % [TrackData.TRACKS[weekend.track].name, race.player.grid + 1])
 
 
@@ -640,6 +800,8 @@ func _race_done(res: Dictionary) -> void:
 	_end_race()
 	state = "results"
 	menus.show_results(career, res, rep)
+	if career.guided:
+		guide_card("points", func(_c: String): pass)
 
 
 func _grid_pos_of(id: String) -> int:
@@ -694,6 +856,8 @@ func abort_session() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if cards_open > 0:
+		return
 	if event.is_action_pressed("pause"):
 		if race and (state == "quali" or state == "race"):
 			if race.paused:
@@ -737,8 +901,13 @@ func _event(e: Dictionary) -> void:
 			if e.best:
 				hud.say("Lap %d: %s  ·  your best" % [e.lap, Data.lap_time(e.time)], 2.6)
 			var plan_lap: int = weekend.get("plan", {}).get("you", {}).get("lap", 0)
-			if race.player and race.player.stops == 0 and race.player.laps + 1 == plan_lap and not race.player.pit_request:
+			if race.stops and race.player and race.player.stops == 0 and race.player.laps + 1 == plan_lap and not race.player.pit_request:
 				hud.say("Plan says: box this lap. Press B.", 4.0)
+				if career.guided and not career.seen.has("box") and not test_bot:
+					race.paused = true
+					guide_card("box", func(_c: String):
+						if race:
+							race.paused = false, hud)
 		"quali_lap":
 			sfx_play("lap", -8.0)
 			hud.say("Lap %d: %s" % [e.n, Data.lap_time(e.time)], 3.0)
@@ -748,7 +917,14 @@ func _event(e: Dictionary) -> void:
 			elif e.car.is_mate:
 				hud.say("%s is in the pits." % e.car.driver.split(" ")[0], 2.5)
 		"minigame":
-			hud.start_minigame(e.base, e.level)
+			if not career.seen.has("pitgame") and not test_bot:
+				race.paused = true
+				guide_card("pitgame", func(_c: String):
+					if race:
+						race.paused = false
+						hud.start_minigame(e.base, e.level), hud)
+			else:
+				hud.start_minigame(e.base, e.level)
 		"pit_out":
 			if e.car == race.player:
 				hud.say("Stop: %.1f s. Go go go!" % e.time, 2.4)
@@ -764,10 +940,24 @@ func _event(e: Dictionary) -> void:
 
 func _demo_career() -> void:
 	career = Career.new()
+	if test_guided:
+		# a guided first season after `test_races` races
+		career.new_game("Uzi Racing", "f08a24", true)
+		career.races = test_races
+		career.round = test_races
+		if test_races > 0:
+			career.seen["welcome"] = true
+			career.seen["drive"] = true
+			career.seen["race1"] = true
+			career.seen["points"] = true
+		return
 	career.new_game("Uzi Racing", "f08a24")
 	career.sign_mate(career.market[0])
 	career.sponsors = [career.offers[0][1], career.offers[1][0]]
 	career.stage = "hq"
+	# screenshots without the engineer's cards
+	for k: String in Guide.TOPICS:
+		career.seen[k] = true
 
 
 func _test_screen(scr: String) -> void:
@@ -779,8 +969,15 @@ func _test_screen(scr: String) -> void:
 		"settings":
 			go_title()
 			menus.show_settings(func(): pass)
-		"team":
+		"start":
 			new_career()
+		"team":
+			start_choice(test_guided)
+		"guide":
+			menus.show_guide(career if test_guided else null, func(): pass, false, test_card)
+		"card":
+			go_hq()
+			Guide.card(menus, test_card if test_card != "" else "tyres", is_touch(), "I KNOW F1: OPEN EVERYTHING" if test_card == "welcome" else "")
 		"mate":
 			career.stage = "pick_mate"
 			career.mate = {}
@@ -793,6 +990,10 @@ func _test_screen(scr: String) -> void:
 			go_hq(tabmap.get(scr, scr))
 		"briefing":
 			start_weekend()
+		"from_back":
+			start_weekend()
+			race_from_back()
+			_warm()
 		"grid":
 			start_weekend()
 			skip_quali()

@@ -35,6 +35,9 @@ var top_right: Control
 var _tick := 0.0
 var _last_pos := 0
 var _warned := {}
+var tips := false        # the guide's radio tips (first season)
+var _tip_t := 0.0
+var _best_pos := 99
 
 # touch
 var touches := {}       # finger index -> zone
@@ -187,6 +190,9 @@ func _build() -> void:
 		tyre_w.visible = false
 		box_btn.visible = false
 		lights.visible = false
+	if not race.stops:
+		tyre_w.visible = false
+		box_btn.visible = false
 
 
 func say(text: String, t := 3.2) -> void:
@@ -197,7 +203,7 @@ func say(text: String, t := 3.2) -> void:
 
 func toggle_box() -> void:
 	var c := race.player
-	if c == null or race.mode != Race.RACE or c.finished or c.pit_state >= 2:
+	if c == null or race.mode != Race.RACE or c.finished or c.pit_state >= 2 or not race.stops:
 		return
 	c.pit_request = not c.pit_request
 	if c.pit_request:
@@ -262,7 +268,9 @@ func _process(delta: float) -> void:
 		else:
 			pit_info.text = ""
 		box_btn.text = "STAY OUT" if c.pit_request else "BOX"
-		box_btn.visible = not c.finished and c.pit_state < 2
+		box_btn.visible = not c.finished and c.pit_state < 2 and race.stops
+	if tips:
+		_radio_tips(delta)
 
 
 func _tower() -> void:
@@ -339,6 +347,48 @@ func _advice() -> void:
 	elif left == 1 and not _warned.has("last"):
 		_warned["last"] = true
 		say("Last lap! Bring it home.", 3.0)
+
+
+## The engineer's tips in the first races: one at a time, each once.
+func _radio_tips(delta: float) -> void:
+	var c := race.player
+	_tip_t -= delta
+	if c == null or c.finished or race.paused or race.phase != Race.GO or _tip_t > 0.0 or msg_t > 0.4:
+		return
+	var tip := ""
+	var key := ""
+	if race.mode == Race.RACE:
+		var pos := race.position_of(c)
+		if _best_pos == 99:
+			_best_pos = pos
+		# braking zone ahead on the line
+		if not _warned.has("t_brake") and c.speed > 30.0 and race.time > 4.0:
+			var v := c.ai.profile
+			var i := race.track.idx_at(c.s + c.speed * 1.4)
+			if v[i] < c.vf - 12.0:
+				key = "t_brake"
+				tip = "Red on the road ahead: brake now, before the corner!"
+		if key == "" and not _warned.has("t_off") and (c.surf == Track.GRASS or c.surf == Track.GRAVEL) and c.speed > 6.0:
+			key = "t_off"
+			tip = "Grass is slow! Steer back onto the track."
+		if key == "" and not _warned.has("t_tow") and c.draft > 0.55:
+			key = "t_tow"
+			tip = "Slipstream! The car ahead pulls you along. Pull out to the side and pass."
+		if key == "" and pos < _best_pos:
+			_best_pos = pos
+			if not _warned.has("t_pass"):
+				key = "t_pass"
+				tip = "Nice pass! Now P%d. Keep going." % pos
+		if key == "" and not _warned.has("t_kerb") and c.surf == Track.KERB and c.speed > 25.0:
+			key = "t_kerb"
+			tip = "The red and white kerbs are fine to use. Grass is not."
+		if key == "" and not _warned.has("t_hill") and c.crest < -0.0005 and c.speed > 45.0:
+			key = "t_hill"
+			tip = "Over the top of a hill the car goes light: easy on the steering."
+	if key != "":
+		_warned[key] = true
+		say(tip, 4.0)
+		_tip_t = 6.0
 
 
 # --- touch ----------------------------------------------------------------------

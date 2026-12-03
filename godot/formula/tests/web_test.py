@@ -4,7 +4,8 @@
   python3 tests/web_test.py /tmp/formula-web /tmp/formula-shots [steps]
 
 Serves the folder, opens it on a laptop-sized screen, clicks through a new
-career to the start of a race, drives a little with the keyboard, then opens
+guided career (engineer's cards closed with Enter) to the start of the first
+race, drives a little with the keyboard, then opens
 it again phone-sized with touch. Saves screenshots plus the browser console
 (errors make the script exit with 1).
 """
@@ -70,29 +71,25 @@ with sync_playwright() as p:
     page.wait_for_timeout(5000)
     page.screenshot(path=f"{out}/01-title.png")
     click(page, 254, 337)                      # NEW CAREER
-    page.screenshot(path=f"{out}/02-team.png")
-    click(page, 1106, 750)                     # NEXT: PICK A TEAMMATE
-    page.screenshot(path=f"{out}/03-mate.png")
+    page.screenshot(path=f"{out}/02-start.png")
     steps = sys.argv[3] if len(sys.argv) > 3 else "all"
     if steps != "title":
-        mx = os.environ.get("MATE_XY", "235,700").split(",")
-        click(page, int(mx[0]), int(mx[1]))        # SIGN (first driver)
-        page.screenshot(path=f"{out}/04-sponsors.png")
-        s1 = os.environ.get("SP1_XY", "220,240").split(",")
-        s2 = os.environ.get("SP2_XY", "220,450").split(",")
-        click(page, int(s1[0]), int(s1[1]), 0.6)
-        click(page, int(s2[0]), int(s2[1]), 0.6)
-        page.screenshot(path=f"{out}/05-sponsors-picked.png")
-        click(page, 1170, 750)                 # SIGN THEM
-        page.screenshot(path=f"{out}/06-hq.png")
+        click(page, 334, 414)                  # TEACH ME, STEP BY STEP
+        page.screenshot(path=f"{out}/03-team.png")
+        click(page, 1150, 750)                 # START THE CAREER
+        page.screenshot(path=f"{out}/04-hq-welcome.png")
+        page.keyboard.press("Enter")           # LET'S GO (the engineer's card)
+        page.wait_for_timeout(800)
+        page.screenshot(path=f"{out}/05-hq.png")
         click(page, 1100, 752)                 # RACE WEEKEND
-        page.screenshot(path=f"{out}/07-briefing.png")
-        bx = os.environ.get("SKIP_XY", "1030,398").split(",")
-        click(page, int(bx[0]), int(bx[1]), 1.5)   # SKIP qualifying
-        page.screenshot(path=f"{out}/08-grid.png")
-        click(page, 1150, 750)                 # STRATEGY
-        page.screenshot(path=f"{out}/09-strategy.png")
-        click(page, 1130, 750, 3.0)            # START THE RACE
+        page.screenshot(path=f"{out}/06-briefing.png")
+        click(page, 1028, 338, 3.0)            # TO THE GRID (first race: from the back)
+        page.screenshot(path=f"{out}/07-card-drive.png")
+        page.keyboard.press("Enter")           # How to drive
+        page.wait_for_timeout(800)
+        page.screenshot(path=f"{out}/08-card-race1.png")
+        page.keyboard.press("Enter")           # Your first race
+        page.wait_for_timeout(800)
         page.screenshot(path=f"{out}/10-grid-lights.png")
         page.wait_for_timeout(5500)
         page.keyboard.down("w")

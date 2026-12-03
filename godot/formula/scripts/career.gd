@@ -31,6 +31,9 @@ var podiums := 0
 var races := 0
 var titles := 0
 var seed := 1
+var guided := false     # first season opens the game one part at a time
+var unlocked := {}      # guided: parts of the game that are open ("car", "quali", ...)
+var seen := {}          # guide cards already shown
 var plan := {}          # strategy for the next race (set on the strategy screen)
 var quali := {}         # grid for the next race: driver id -> position
 var _rng := RandomNumberGenerator.new()
@@ -39,7 +42,11 @@ var _used_names := {}
 
 # --- new game -----------------------------------------------------------------
 
-func new_game(name: String, col: String) -> void:
+## When each part of the game opens in a guided first season (races done).
+const UNLOCK := {"car": 1, "quali": 1, "sponsors": 2, "tyres": 2, "crew": 3, "drivers": 4}
+
+
+func new_game(name: String, col: String, guide := false) -> void:
 	seed = randi()
 	_rng.seed = seed
 	team_name = name
@@ -58,6 +65,35 @@ func new_game(name: String, col: String) -> void:
 	sponsors = []
 	mate = {}
 	stage = "pick_mate"
+	guided = guide
+	unlocked = {}
+	seen = {}
+	if guided:
+		# the engineer signs a steady teammate and two sponsors with easy goals
+		sign_mate(market[1])
+		var a: Dictionary = offers[0][0].duplicate()
+		var b: Dictionary = offers[1][0].duplicate()
+		a.met = 0
+		b.met = 0
+		sponsors = [a, b]
+		stage = "hq"
+
+
+## Is this part of the game open? (Always, unless in a guided first season.)
+func has(f: String) -> bool:
+	return not guided or season > 1 or unlocked.has(f)
+
+
+## Opens what is due; returns the parts that opened just now.
+func refresh_unlocks() -> Array:
+	var out: Array = []
+	if not guided:
+		return out
+	for f: String in UNLOCK:
+		if not unlocked.has(f) and (season > 1 or races >= int(UNLOCK[f])):
+			unlocked[f] = true
+			out.append(f)
+	return out
 
 
 func lg() -> Dictionary:
@@ -468,7 +504,8 @@ func to_dict() -> Dictionary:
 		"crew": crew, "mate": mate, "sponsors": sponsors, "rivals": rivals, "drivers_pts": drivers_pts,
 		"teams_pts": teams_pts, "results": results, "history": history, "last_report": last_report,
 		"market": market, "offers": offers, "stage": stage, "wins": wins, "podiums": podiums,
-		"races": races, "titles": titles, "seed": seed, "used_names": _used_names.keys()}
+		"races": races, "titles": titles, "seed": seed, "used_names": _used_names.keys(),
+		"guided": guided, "unlocked": unlocked, "seen": seen}
 
 
 func from_dict(d: Dictionary) -> bool:
@@ -505,4 +542,8 @@ func from_dict(d: Dictionary) -> bool:
 	_used_names = {}
 	for nm in d.get("used_names", []):
 		_used_names[nm] = true
+	# careers from before the guide: everything open
+	guided = bool(d.get("guided", false))
+	unlocked = d.get("unlocked", {})
+	seen = d.get("seen", {})
 	return true

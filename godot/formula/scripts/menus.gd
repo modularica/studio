@@ -142,6 +142,9 @@ func show_title(has_save: bool, summary: String) -> void:
 	var nb := UI.button("NEW CAREER", "ghost" if has_save else "primary", 30)
 	nb.pressed.connect(func(): _confirm_new(has_save))
 	bx.add_child(nb)
+	var gb := UI.button("GUIDE: F1 IN 2 MINUTES", "ghost", 24)
+	gb.pressed.connect(func(): show_guide(null, func(): main.go_title()))
+	bx.add_child(gb)
 	var sb := UI.button("SETTINGS", "ghost", 24)
 	sb.pressed.connect(func(): show_settings(func(): main.go_title()))
 	bx.add_child(sb)
@@ -188,6 +191,39 @@ func _dialog(title: String, text: String, ok_text: String, ok: Callable) -> void
 	h.add_child(yes)
 
 
+# --- how do you want to start --------------------------------------------------
+
+func show_start_choice() -> void:
+	clear()
+	_bg()
+	var v := _frame("NEW CAREER", "How much do you know about Formula 1?")
+	v.add_child(UI.spacer(0, 30))
+	var h := UI.hbox(20)
+	v.add_child(h)
+	var opts := [
+		[true, "TEACH ME, STEP BY STEP", "Recommended", "New to Formula 1? Your race engineer opens the game one part at a time in your first season: driving first, then upgrades, qualifying, tyres and pit stops, the crew and your teammate.", "primary"],
+		[false, "I KNOW FORMULA 1", "Everything open", "Pick your teammate and sponsors, then qualifying, tyre strategy and pit stops from the very first race. The guide is still there when you need it.", "dark"]]
+	for o: Array in opts:
+		var cv := _card(UI.PANEL, 22)
+		cv[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(cv[0])
+		cv[1].add_child(UI.label(str(o[2]).to_upper(), 18, UI.ACCENT if o[0] else UI.DIM, "bc-800"))
+		cv[1].add_child(UI.label(str(o[1]), 36, UI.TEXT, "bc-800i"))
+		var body := UI.body(str(o[3]), 21)
+		body.custom_minimum_size = Vector2(0, 110)
+		cv[1].add_child(body)
+		var b := UI.button("CHOOSE", str(o[4]), 26)
+		var guided: bool = o[0]
+		b.pressed.connect(func(): main.start_choice(guided))
+		cv[1].add_child(b)
+	v.add_child(UI.spacer(0, 10))
+	v.add_child(UI.body("The guide is always one click away: on the title screen, in the team HQ and in the pause menu.", 19))
+	var f := _footer(v)
+	var back := UI.button("BACK", "ghost", 24)
+	back.pressed.connect(func(): main.go_title())
+	f.add_child(back)
+
+
 # --- new team -----------------------------------------------------------------
 
 func show_new_team() -> void:
@@ -195,7 +231,9 @@ func show_new_team() -> void:
 	_bg()
 	var v := _frame("YOUR TEAM", "Every champion started somewhere. You start at the back.")
 	if not _sel.has("name"):
-		_sel = {"name": Data.TEAM_NAMES[0], "col": Data.TEAM_COLORS[0], "ni": 0}
+		_sel["name"] = Data.TEAM_NAMES[0]
+		_sel["col"] = Data.TEAM_COLORS[0]
+		_sel["ni"] = 0
 	var h := UI.hbox(30)
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(h)
@@ -248,10 +286,10 @@ func show_new_team() -> void:
 	right.add_child(UI.body("You own the team and you drive car one. Your teammate drives car two.\nBetween races you spend the prize money on the car, the pit crew and people."))
 	var f := _footer(v)
 	var back := UI.button("BACK", "ghost", 24)
-	back.pressed.connect(func(): main.go_title())
+	back.pressed.connect(func(): show_start_choice())
 	f.add_child(back)
 	f.add_child(UI.fill())
-	var go := UI.button("NEXT: PICK A TEAMMATE", "primary", 26)
+	var go := UI.button("START THE CAREER" if _sel.get("guided", false) else "NEXT: PICK A TEAMMATE", "primary", 26)
 	go.pressed.connect(func(): main.team_chosen(_sel.name, _sel.col))
 	f.add_child(go)
 
@@ -403,14 +441,28 @@ func show_hq(c: Career, t := "") -> void:
 	var nav := UI.vbox(8)
 	nav.custom_minimum_size = Vector2(200, 0)
 	body.add_child(nav)
-	var tabs := [["overview", "OVERVIEW"], ["car", "CAR"], ["crew", "PIT CREW"], ["drivers", "DRIVERS"], ["sponsors", "SPONSORS"], ["standings", "STANDINGS"]]
+	var tabs := [["overview", "OVERVIEW", ""], ["car", "CAR", "car"], ["crew", "PIT CREW", "crew"], ["drivers", "DRIVERS", "drivers"], ["sponsors", "SPONSORS", "sponsors"], ["standings", "STANDINGS", ""]]
+	if tab != "overview" and tab != "standings":
+		for tt in tabs:
+			if tt[0] == tab and not c.has(str(tt[2])):
+				tab = "overview"
+	var locked := 0
 	for tt in tabs:
+		var feat: String = tt[2]
+		if feat != "" and not c.has(feat):
+			locked += 1
+			continue
 		var b := UI.button(tt[1], "primary" if tab == tt[0] else "dark", 22)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var key: String = tt[0]
 		b.pressed.connect(func(): show_hq(c, key))
 		nav.add_child(b)
+	if locked > 0:
+		nav.add_child(UI.label("%d more open as you race" % locked, 16, UI.DIM, "bc-600"))
 	nav.add_child(UI.fill())
+	var guide_b := UI.button("GUIDE", "ghost", 20)
+	guide_b.pressed.connect(func(): show_guide(c, func(): show_hq(c)))
+	nav.add_child(guide_b)
 	var menu_b := UI.button("MENU", "ghost", 20)
 	menu_b.pressed.connect(func(): main.go_title())
 	nav.add_child(menu_b)
@@ -487,6 +539,8 @@ func _tab_overview(v: VBoxContainer, c: Career) -> void:
 
 
 func _engineer_tip(c: Career) -> String:
+	if c.races == 0 and c.guided:
+		return "First race: you start at the back. Just drive, pass as many cars as you can, and watch the line on the road: red means brake."
 	if c.races == 0:
 		return "We are the slowest car here. Qualify well, look after the tyres, and spend the prize money on the car. Brake before the corner, not in it."
 	var worst := ""
@@ -685,15 +739,24 @@ func show_briefing(c: Career, laps: int, expect: String) -> void:
 	h.add_child(right)
 	var cv := _card(UI.PANEL, 18)
 	right.add_child(cv[0])
-	cv[1].add_child(UI.label("QUALIFYING", 26, UI.TEXT, "bc-800"))
-	cv[1].add_child(UI.body("Two flying laps on your own. Your best one sets your place on the grid. Your teammate's lap is done for you.", 19))
-	cv[1].add_child(UI.label("Engineer's guess: %s" % expect, 20, UI.ACCENT, "bc-700"))
-	var q := UI.button("DRIVE QUALIFYING", "primary", 28)
-	q.pressed.connect(func(): main.start_quali())
-	right.add_child(q)
-	var s := UI.button("SKIP (USE AN AVERAGE LAP)", "ghost", 20)
-	s.pressed.connect(func(): main.skip_quali())
-	right.add_child(s)
+	if not c.has("quali"):
+		cv[1].add_child(UI.label("FROM THE BACK", 26, UI.TEXT, "bc-800"))
+		cv[1].add_child(UI.body("No qualifying yet: today you start last, behind 15 cars. Pass as many as you can.", 19))
+		if not c.has("tyres"):
+			cv[1].add_child(UI.body("No pit stops in this race. The tyres last to the flag.", 19))
+		var go := UI.button("TO THE GRID  >", "primary", 28)
+		go.pressed.connect(func(): main.race_from_back())
+		right.add_child(go)
+	else:
+		cv[1].add_child(UI.label("QUALIFYING", 26, UI.TEXT, "bc-800"))
+		cv[1].add_child(UI.body("Two flying laps on your own. Your best one sets your place on the grid. Your teammate's lap is done for you.", 19))
+		cv[1].add_child(UI.label("Engineer's guess: %s" % expect, 20, UI.ACCENT, "bc-700"))
+		var q := UI.button("DRIVE QUALIFYING", "primary", 28)
+		q.pressed.connect(func(): main.start_quali())
+		right.add_child(q)
+		var s := UI.button("SKIP (USE AN AVERAGE LAP)", "ghost", 20)
+		s.pressed.connect(func(): main.skip_quali())
+		right.add_child(s)
 	var f := _footer(v)
 	var back := UI.button("BACK TO HQ", "ghost", 22)
 	back.pressed.connect(func(): main.go_hq())
@@ -723,15 +786,21 @@ func show_grid(c: Career, grid: Array, my_time: float) -> void:
 			cv[1].add_child(_table_row(k + 1, "%s  (%s)" % [g.name, g.team_name], g.col.to_html(false), right, g.id == "you" or g.get("is_mate", false)))
 	var f := _footer(v)
 	f.add_child(UI.fill())
-	var go := UI.button("RACE STRATEGY  >", "primary", 28)
-	go.pressed.connect(func(): main.show_strategy())
-	f.add_child(go)
+	if c.has("tyres"):
+		var go := UI.button("RACE STRATEGY  >", "primary", 28)
+		go.pressed.connect(func(): main.show_strategy())
+		f.add_child(go)
+	else:
+		f.add_child(UI.label("No pit stops this time", 22, UI.DIM, "bc-700"))
+		var go2 := UI.button("START THE RACE  >", "primary", 28)
+		go2.pressed.connect(func(): main.start_race())
+		f.add_child(go2)
 
 
-func show_strategy(c: Career, laps: int, plan: Dictionary, life: Dictionary) -> void:
+func show_strategy(c: Career, laps: int, plan: Dictionary, life: Dictionary, plans: Array) -> void:
 	clear()
 	_bg()
-	var v := _frame("STRATEGY", "You must use two different tyre types in the race, so everyone stops at least once.")
+	var v := _frame("STRATEGY", "Two different tyres in every race: everyone stops once. Which two, and when?")
 	var lifebar := UI.hbox(24)
 	v.add_child(lifebar)
 	for t: String in ["S", "M", "H"]:
@@ -741,53 +810,135 @@ func show_strategy(c: Career, laps: int, plan: Dictionary, life: Dictionary) -> 
 		var info := UI.vbox(-4)
 		tv.add_child(info)
 		info.add_child(UI.label(Data.TYRES[t].name.to_upper(), 20, UI.TEXT, "bc-700"))
-		var speed_txt: String = {"S": "fastest", "M": "balanced", "H": "slowest"}[t]
-		info.add_child(UI.label("%s, good for ~%.1f laps" % [speed_txt, float(life[t])], 17, UI.DIM, "bc-600"))
-	var h := UI.hbox(16)
-	v.add_child(h)
-	for who in ["you", "mate"]:
-		var p: Dictionary = plan[who]
-		var cv := _card(UI.PANEL, 18)
+		var speed_txt: String = {"S": "fastest", "M": "in between", "H": "slowest"}[t]
+		info.add_child(UI.label("%s, lasts ~%.1f laps" % [speed_txt, float(life[t])], 17, UI.DIM, "bc-600"))
+	var you: Dictionary = plan.you
+	var custom := bool(_sel.get("custom", false))
+	v.add_child(UI.label("YOUR PLAN", 20, UI.DIM, "bc-700"))
+	var row := UI.hbox(12)
+	v.add_child(row)
+	for k in plans.size():
+		var pl: Dictionary = plans[k]
+		var on: bool = not custom and you.tyre == pl.tyre and you.next == pl.next and int(you.lap) == int(pl.lap)
+		row.add_child(_plan_card(pl, laps, k == 0, on, func():
+			_sel["custom"] = false
+			plan["you"] = {"tyre": pl.tyre, "lap": pl.lap, "next": pl.next}
+			main.show_strategy()))
+	var ch := UI.hbox(12)
+	v.add_child(ch)
+	var cb := UI.button("MY OWN PLAN" if not custom else "BACK TO THE PLANS", "ghost", 20)
+	cb.pressed.connect(func():
+		_sel["custom"] = not custom
+		main.show_strategy())
+	ch.add_child(cb)
+	if custom:
+		var cv := _card(UI.PANEL, 14)
 		cv[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(cv[0])
-		cv[1].add_child(UI.label("YOUR CAR" if who == "you" else "%s'S CAR" % c.mate.name.split(" ")[0].to_upper(), 24, UI.TEXT, "bc-800"))
-		cv[1].add_child(UI.label("START ON", 18, UI.DIM, "bc-700"))
-		cv[1].add_child(_tyre_pick(p, "tyre", func(): main.show_strategy()))
-		var lh := UI.hbox(10)
-		cv[1].add_child(lh)
-		lh.add_child(UI.label("STOP ON LAP", 18, UI.DIM, "bc-700"))
+		v.add_child(cv[0])
+		var line := UI.hbox(14)
+		cv[1].add_child(line)
+		line.add_child(UI.label("START ON", 18, UI.DIM, "bc-700"))
+		line.add_child(_tyre_pick(you, "tyre", func(): main.show_strategy()))
+		line.add_child(UI.label("STOP AFTER LAP", 18, UI.DIM, "bc-700"))
 		var minus := UI.button("-", "dark", 22)
 		minus.custom_minimum_size = Vector2(44, 40)
 		minus.pressed.connect(func():
-			p.lap = maxi(int(p.lap) - 1, 1)
+			you.lap = maxi(int(you.lap) - 1, 1)
 			main.show_strategy())
-		lh.add_child(minus)
-		lh.add_child(UI.label("%d" % int(p.lap), 30, UI.TEXT, "bc-800"))
+		line.add_child(minus)
+		line.add_child(UI.label("%d" % int(you.lap), 30, UI.TEXT, "bc-800"))
 		var plus := UI.button("+", "dark", 22)
 		plus.custom_minimum_size = Vector2(44, 40)
 		plus.pressed.connect(func():
-			p.lap = mini(int(p.lap) + 1, laps - 1)
+			you.lap = mini(int(you.lap) + 1, laps - 1)
 			main.show_strategy())
-		lh.add_child(plus)
-		cv[1].add_child(UI.label("THEN", 18, UI.DIM, "bc-700"))
-		cv[1].add_child(_tyre_pick(p, "next", func(): main.show_strategy()))
-		var warn := ""
-		if p.tyre == p.next:
-			warn = "Same tyre twice breaks the two-tyre rule: 20 s penalty."
-		elif float(p.lap) > float(life[p.tyre]) + 0.6:
-			warn = "The first set will be worn out before the stop."
-		elif float(laps - int(p.lap)) > float(life[p.next]) + 0.6:
-			warn = "The second set will not last to the flag."
-		if warn != "":
-			cv[1].add_child(UI.label(warn, 18, UI.BAD, "bc-700"))
-		if who == "you":
-			cv[1].add_child(UI.body("In the race, press B (or BOX) to come in. Your plan is only a reminder.", 17))
+		line.add_child(plus)
+		line.add_child(UI.label("THEN", 18, UI.DIM, "bc-700"))
+		line.add_child(_tyre_pick(you, "next", func(): main.show_strategy()))
+		var warn := _plan_warning(you, laps, life)
+		cv[1].add_child(UI.label(warn if warn != "" else "Plan: %s for %d laps, then %s for %d." % [Data.TYRES[you.tyre].name, int(you.lap), Data.TYRES[you.next].name, laps - int(you.lap)], 18, UI.BAD if warn != "" else UI.TEXT, "bc-700"))
+	# teammate
+	var mate_line := UI.hbox(10)
+	v.add_child(mate_line)
+	var mp: Dictionary = plan.mate
+	mate_line.add_child(UI.label("%s:" % c.mate.get("name", "Teammate").split(" ")[0].to_upper(), 20, UI.TEXT, "bc-800"))
+	if c.guided and c.season == 1:
+		mate_line.add_child(UI.label("I'll look after your teammate's plan: %s → %s, stop after lap %d." % [Data.TYRES[mp.tyre].name, Data.TYRES[mp.next].name, int(mp.lap)], 18, UI.DIM, "bc-600"))
+	else:
+		for k in plans.size():
+			var pl: Dictionary = plans[k]
+			var on: bool = mp.tyre == pl.tyre and mp.next == pl.next and int(mp.lap) == int(pl.lap)
+			var b := UI.button("%s → %s" % [pl.tyre, pl.next], "primary" if on else "dark", 18)
+			b.pressed.connect(func():
+				plan["mate"] = {"tyre": pl.tyre, "lap": pl.lap, "next": pl.next}
+				main.show_strategy())
+			mate_line.add_child(b)
 	var f := _footer(v)
-	f.add_child(UI.label("Race: %d laps" % laps, 24, UI.TEXT, "bc-700"))
+	f.add_child(UI.label("Race: %d laps  ·  In the race press B (or BOX) to come in" % laps, 20, UI.DIM, "bc-700"))
 	f.add_child(UI.fill())
 	var go := UI.button("START THE RACE  >", "primary", 28)
-	go.pressed.connect(func(): main.start_race())
+	go.pressed.connect(func():
+		_sel.erase("custom")
+		main.start_race())
 	f.add_child(go)
+
+
+func _plan_warning(p: Dictionary, laps: int, life: Dictionary) -> String:
+	if p.tyre == p.next:
+		return "Same tyre twice breaks the two-tyre rule: 20 s penalty."
+	if float(p.lap) > float(life[p.tyre]) + 0.6:
+		return "The first set will be worn out before the stop."
+	if float(laps - int(p.lap)) > float(life[p.next]) + 0.6:
+		return "The second set will not last to the flag."
+	return ""
+
+
+func _plan_card(pl: Dictionary, laps: int, best: bool, on: bool, cb: Callable) -> Control:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 214)
+	var sbn := UI.box(UI.PANEL2 if on else UI.PANEL, 12, 14, UI.ACCENT, 3 if on else 0)
+	for st in ["normal", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, sbn)
+	b.add_theme_stylebox_override("hover", UI.box(UI.PANEL2, 12, 14, UI.ACCENT if on else Color(1, 1, 1, 0.2), 3 if on else 2))
+	b.pressed.connect(cb)
+	var v := UI.vbox(6)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 14
+	v.offset_top = 10
+	v.offset_right = -14
+	v.offset_bottom = -10
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	var top := UI.hbox(8)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(top)
+	top.add_child(UI.label(str(pl.name).to_upper(), 22, UI.TEXT, "bc-800"))
+	top.add_child(UI.fill())
+	if best:
+		top.add_child(UI.label("ROSA'S PICK", 16, UI.GOLD, "bc-800"))
+	v.add_child(UI.label("%s → %s" % [Data.TYRES[pl.tyre].name, Data.TYRES[pl.next].name], 20, UI.TEXT, "bc-700"))
+	var bar := PlanBar.new()
+	bar.laps = laps
+	bar.stop = int(pl.lap)
+	bar.a = Color(Data.TYRES[pl.tyre].col)
+	bar.b = Color(Data.TYRES[pl.next].col)
+	bar.custom_minimum_size = Vector2(0, 30)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(bar)
+	var why := UI.body(str(pl.get("why", "")), 16, UI.DIM)
+	why.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(why)
+	v.add_child(UI.label("Stop after lap %d" % int(pl.lap), 18, UI.TEXT, "bc-700"))
+	var d: float = pl.delta
+	var dt := "about %.1f s slower" % d
+	if best:
+		dt = "fastest"
+	elif d < 0.05:
+		dt = "just as fast"
+	v.add_child(UI.label(dt, 18, UI.GOOD if d < 0.05 else UI.DIM, "bc-700"))
+	return b
 
 
 func _tyre_pick(p: Dictionary, key: String, after: Callable) -> Control:
@@ -980,6 +1131,9 @@ func show_pause(mode: int) -> void:
 	var s := UI.button("SETTINGS", "ghost", 24)
 	s.pressed.connect(func(): show_settings(func(): show_pause(mode), true))
 	v.add_child(s)
+	var gd := UI.button("GUIDE", "ghost", 24)
+	gd.pressed.connect(func(): show_guide(main.career, func(): show_pause(mode), true))
+	v.add_child(gd)
 	var fb := UI.button("HOW WAS IT?", "ghost", 22)
 	fb.pressed.connect(func(): main.feedback("mola"))
 	v.add_child(fb)
@@ -1010,6 +1164,41 @@ func show_message(title: String, text: String, ok_text: String, ok: Callable) ->
 
 
 # --- small drawing helpers ------------------------------------------------------
+
+# --- the guide book ---------------------------------------------------------------
+
+func show_guide(c: Career, back: Callable, as_overlay := false, topic := "") -> void:
+	clear()
+	if as_overlay:
+		var dim := ColorRect.new()
+		dim.color = Color(0.03, 0.04, 0.05, 0.94)
+		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(dim)
+	else:
+		_bg()
+	var keys := Guide.book(c)
+	if topic == "" or not keys.has(topic):
+		topic = keys[0]
+	var v := _frame("GUIDE", "Everything your race engineer has told you so far." if c != null and c.guided and c.season == 1 else "Formula 1 in short, for beginners.")
+	var h := UI.hbox(20)
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(h)
+	var list := _scroll(h)
+	list.get_parent().custom_minimum_size = Vector2(280, 0)
+	list.get_parent().size_flags_horizontal = Control.SIZE_FILL
+	for k: String in keys:
+		var b := UI.button(str(Guide.TOPICS[k].title), "primary" if k == topic else "dark", 20)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.pressed.connect(func(): show_guide(c, back, as_overlay, k))
+		list.add_child(b)
+	var right := _scroll(h)
+	var pv := Guide.make_panel(topic, main.is_touch(), 640.0)
+	right.add_child(pv[0])
+	var f := _footer(v)
+	var bb := UI.button("BACK", "ghost", 24)
+	bb.pressed.connect(back)
+	f.add_child(bb)
+
 
 class Backdrop extends Control:
 	var alpha := 1.0
@@ -1096,3 +1285,20 @@ class CarPreview extends SubViewportContainer:
 			car.rotation = Vector3(0, _a, 0)
 			for w: Node3D in car.wheels:
 				w.rotation = Vector3(0, 0, 0)
+
+
+class PlanBar extends Control:
+	## The race lap by lap in the tyre colours, with the stop marked.
+	var laps := 5
+	var stop := 2
+	var a := Color.WHITE
+	var b := Color.WHITE
+
+	func _draw() -> void:
+		var w := size.x / float(laps)
+		for k in laps:
+			var col := a if k < stop else b
+			var r := Rect2(Vector2(w * k + (4.0 if k == stop else 1.0), 4), Vector2(w - (5.0 if k == stop else 2.0), size.y - 8))
+			draw_rect(r, Color(col, 0.85))
+		var x := w * stop
+		draw_line(Vector2(x, 0), Vector2(x, size.y), UI.TEXT, 2.0)

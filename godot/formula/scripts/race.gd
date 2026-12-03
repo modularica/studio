@@ -68,11 +68,13 @@ var rng := RandomNumberGenerator.new()
 var _focus_t := 0.0
 var zoom_mul := 1.0
 var autodrive := false   # tests: the AI drives your car but your pit stops are yours
+var stops := true        # false: a race without pit stops (the guide's first races)
 
 
 func setup(track_data: Dictionary, entries: Array, opts: Dictionary) -> void:
 	mode = opts.get("mode", RACE)
 	laps = int(opts.get("laps", 5))
+	stops = bool(opts.get("stops", true))
 	settings = opts.get("settings", {})
 	bot = bool(opts.get("bot", false))
 	rng.seed = int(opts.get("seed", 1))
@@ -157,6 +159,14 @@ func setup(track_data: Dictionary, entries: Array, opts: Dictionary) -> void:
 			c.frozen = false
 			c.launch = 0.0
 	go_delay = rng.randf_range(0.4, 1.6)
+	_order()
+	# put the camera and the cars in place now: a card may pause the race
+	# before its first frame
+	if visual and follow:
+		var v := follow.vel * 0.42
+		cam_pos = follow.position + v
+		cam_h = follow.height
+		_draw_world(0.0)
 
 
 func _add_car(e: Dictionary) -> void:
@@ -175,7 +185,9 @@ func _add_car(e: Dictionary) -> void:
 	c.used = {c.tyre: true}
 	c.pit_next = e.get("plan_tyre", "H")
 	c.setup(e.params)
-	c.wear_k = 1.0 / (track.length * maxf(float(laps), 3.0) * 0.6)
+	# a set lasts about 0.6 of the race, so everyone has to stop once;
+	# without pit stops they last to the flag
+	c.wear_k = 1.0 / (track.length * maxf(float(laps), 3.0) * (0.6 if stops else 2.2))
 	if c.is_player and not bot:
 		c.abs_on = bool(settings.get("abs", true))
 		c.tc_on = bool(settings.get("tc", true))
@@ -324,7 +336,7 @@ func _player_input(c: Car, dt: float) -> void:
 
 
 func _ai_pit_call(c: Car) -> void:
-	if c.pit_state != 0 or c.pit_request:
+	if c.pit_state != 0 or c.pit_request or not stops:
 		return
 	var left := laps - c.laps
 	if c.stops == 0 and c.laps >= c.ai.plan_lap and left >= 1:
@@ -577,7 +589,7 @@ func _pit(c: Car, dt: float) -> void:
 	match c.pit_state:
 		0:
 			# driving into the entry yourself also counts as calling in
-			if ss >= Track.PIT_IN0 and ss < Track.PIT_IN1 - 20.0 and c.d * ps > Track.HW + 0.6 and not c.finished:
+			if stops and ss >= Track.PIT_IN0 and ss < Track.PIT_IN1 - 20.0 and c.d * ps > Track.HW + 0.6 and not c.finished:
 				c.pit_request = true
 				c.pit_state = 2
 				events.append({"kind": "pit_in", "car": c})
@@ -686,7 +698,7 @@ func results() -> Dictionary:
 	var proj := {}
 	for c: Car in cars:
 		c.penalty = 0.0
-		if mode == RACE and c.used.size() < 2:
+		if mode == RACE and stops and c.used.size() < 2:
 			c.penalty = 20.0
 		if c.finished:
 			proj[c] = [c.laps, c.finish_time]

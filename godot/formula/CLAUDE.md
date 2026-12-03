@@ -22,13 +22,27 @@ scripts/car.gd         araba fiziği: tutunma elipsi, downforce, ABS/TC/direksiy
 scripts/driver_ai.gd   yapay zekâ sürücü: yarış çizgisine pure-pursuit, hız profili, trafik (takip, boşluktan geçme), çekişte gaz (brake_cap), ara sıra hata; pit şeridi sürüşü (oyuncu dahil herkes)
 scripts/race.gd        seans (Node3D): sıralama, yarış, pit, zamanlama, sınıflandırma, çarpışma, sıkışan arabayı kurtarma, çekiş hesabı; 3D: kamera, araba modelleri, kayma izleri, toz/duman, rüzgâr çizgileri, pit ekibi, yarış çizgisi şeridi, araba işaretleri
 scripts/race_hud.gd    yarış ekranı: sıralama kulesi, tur saati, mini harita (yüksekliğe göre renkli), lastik, hız + vites, SLIPSTREAM, mühendis mesajları, start ışıkları, pit stop oyunu, dokunmatik kontroller
-scripts/menus.gd       bütün menüler (takım ekranında 3D dönen araba), HQ, hafta sonu ekranları, sezon sonu, ayarlar, mola
+scripts/menus.gd       bütün menüler: "F1 bilir misin?" seçimi, takım ekranında 3D dönen araba, HQ (açılan sekmeler), rehber kitabı, hafta sonu ekranları (strateji: hazır planlar), sezon sonu, ayarlar, mola
+scripts/guide.gd       rehber: mühendis Rosa'nın kartları (konu metinleri, resimler: tuşlar/dokunmatik, lastikler, puanlar, parçalar, pit halkası), Guide.card(), Guide.make_panel(), rehber kitabındaki sıra
 scripts/ui.gd          renkler, yazı tipleri, kutular, düğmeler, ölçek çubuğu, pist çizimi
 art_src/make_tracks.py pist tasarım aracı: aday pistler üretir, denetler, önizler, seçilenleri yarış çizgisiyle dışa aktarır
 art_src/make_assets.py sesler: 5 devirde V6 motor döngüsü, rüzgâr, çakıl, çim, kerb, lastik, seyirci, patlama, vites, ışık bip, tabanca, çarpma, menü sesleri
-tests/                 race_test.gd, lap_probe.gd, pit_test.gd, keyboard_test.gd, build_time.gd, hills.gd, light_test.gd, shot.gd, web_test.py
+tests/                 race_test.gd, lap_probe.gd, pit_test.gd, keyboard_test.gd, build_time.gd, hills.gd, light_test.gd, guide_flow.gd, shot.gd, web_test.py
 export_presets.cfg     "Web" → ../../lab/formula/index.html (hesap.js ve paylaşım etiketleri head_include'da); "WebTest" → /tmp/formula-web (hesapsız)
 ```
+
+## Rehber (3 Aralık 2026 gecesi)
+
+Umut: "F1'i çok az bilen biri bile adım adım özellikler açılarak oyuna hakim olsun." Uzay Hattı'ndaki gibi: her şey işe yaradığı anda, kendi kısa kartıyla açılır.
+
+- Yeni kariyer önce sorar: **TEACH ME, STEP BY STEP** (önerilen, `Career.guided = true`) ya da **I KNOW FORMULA 1** (her şey açık, eski akış). Hoş geldin kartındaki "I KNOW F1: OPEN EVERYTHING" de rehberi kapatır.
+- Rehberli ilk sezon (`Career.UNLOCK`, biten yarış sayısına göre): başta takım arkadaşını (istikrarlı olan) ve iki sponsoru (kolay hedefli ilk teklifler) mühendis seçer, HQ'da sadece OVERVIEW ve STANDINGS var. **1. yarış**: sıralama yok, en arkadan (P16) başlarsın, 3 tur, pit yok. Sonra **CAR** (yükseltmeler) ve **sıralama** açılır; **2. yarış** 4 tur, pit yok. Sonra **SPONSORS** ve **lastikler/pit** (strateji ekranı, BOX, iki lastik kuralı); **3. yarış** normal. Sonra **PIT CREW**, 4. yarıştan sonra **DRIVERS**. 2. sezondan itibaren her şey açık; takım arkadaşı ve sponsorları oyuncu seçer.
+- Pit yok yarışı (`Race.stops = false`): lastik yarış sonuna kadar dayanır (`wear_k` 0,6 yerine 2,2 yarış boyu), kimse pite girmez, iki lastik cezası yok, BOX ve lastik göstergesi gizli; herkes Medium.
+- Kartlar (`Guide.TOPICS`, her biri kariyer başına bir kez, `Career.seen`): welcome (HQ), drive (her yeni kariyerin ilk yarışında, rehberli olmasa da), race1, points (1. yarış sonucu), car / sponsors / crew / drivers (açıldıkları HQ'da, kapanınca o sekme açılır), quali (brifingde), tyres + rule + strategy (ilk strateji ekranında), tyrebox (lastikli ilk yarışın startında), box (planlanan pit turunda yarışı durdurur), pitgame (ilk pit stop oyunundan önce, herkes için), season (sezon sonu). Yarıştaki kartlar `race.paused` ile yarışı bekletir; kart açıkken Esc çalışmaz (`main.cards_open`).
+- Telsiz ipuçları (rehberli ilk sezon, `RaceHud.tips`): öndeki fren bölgesi, çim, slipstream, ilk geçiş, kerbler, tepe; her biri bir kez, aralarında 6 sn.
+- Rehber kitabı: başlıkta "GUIDE: F1 IN 2 MINUTES" (bütün konular), HQ'da GUIDE ve molada GUIDE (o ana kadar açılanlar). Sıra `Guide.BOOK`.
+- Strateji ekranı herkes için hazır planlarla: Safe (M→H), Fast start (S→H), Long first stint (H→M), Attack (S→M). Her plan için en iyi pit turu ve tahmini süre farkı `main._plans()` ile: lastik başına profil tur süresi × aşınma (`Car.tyre_grip` gibi, ömrü geçince hızla düşer). En hızlısı "ROSA'S PICK". Çubuk yarışın turlarını lastik renginde gösterir. "MY OWN PLAN" eski seçicileri açar. Takım arkadaşının planı (rehberli ilk sezonda Rosa seçer) aynı planlardan; yapay zekâ "N. turdan sonra dur" demek için `plan_lap = N - 1` alır.
+- Metinler İngilizce, kısa ve 10 yaşındaki birinin anlayacağı gibi. Yeni bir özellik eklenirse `Guide.TOPICS`'e kartını, `Guide.BOOK`'a yerini ekle.
 
 ## Oyun
 
@@ -78,10 +92,11 @@ export_presets.cfg     "Web" → ../../lab/formula/index.html (hesap.js ve payla
 - Pit testi: `... --script res://tests/pit_test.gd`. Klavye testi: `... --script res://tests/keyboard_test.gd -- --track=0` (turlar profile %2 yakın, pist dışı 0 olmalı).
 - Tepeler: `... --script res://tests/hills.gd`. Kurulum süresi: `... --script res://tests/build_time.gd` (pist ~12 ms, 3D dünya ~220–320 ms).
 - Kariyer simülasyonu: `godot --headless --path . -- --sim=10`.
-- Ekran görüntüsü: `xvfb-run -a -s "-screen 0 1280x800x24" godot --audio-driver Dummy --rendering-driver opengl3 --path . --resolution 1280x800 -- --screen=race --seed=7 --track=0 --warmup=25 --shot=/tmp/x.png --frame=40`. Ekranlar: title, settings, team, mate, sponsors, hq, car, crew, drivers, sponsors_tab, standings, briefing, grid, strategy, quali, race, pit, results, season, cover. `--warmup=N` yarışı N sn ileri sarar, `--bot` arabanı bot sürer (yarış çizgisi çizilmez), `--autodrive` yapay zekâ sürer ama yarış çizgisi görünür, `--low` gölgesiz, `--perf` her 30 karede fps/çizim sayısı, `--touch` dokunmatik düzen. llvmpipe yavaş: pit ekranında `--frame=16` (pit oyunu gerçek zamanla biter).
+- Rehberli sezon: `... --script res://tests/guide_flow.gd` main.tscn üzerinden bütün ilk sezonu botla oynar, kartları hemen kapatır; her yarışta neyin açık olduğunu, hangi kartların çıktığını yazar (~6 dk).
+- Ekran görüntüsü: `xvfb-run -a -s "-screen 0 1280x800x24" godot --audio-driver Dummy --rendering-driver opengl3 --path . --resolution 1280x800 -- --screen=race --seed=7 --track=0 --warmup=25 --shot=/tmp/x.png --frame=40`. Ekranlar: title, settings, start, team, mate, sponsors, hq, car, crew, drivers, sponsors_tab, standings, briefing, from_back, grid, strategy, quali, race, pit, results, season, cover, guide, card. Rehberli deneme kariyeri `--guided --races=N` (N yarış bitmiş), kart `--card=tyres`; rehbersiz deneme kariyerinde bütün kartlar görülmüş sayılır. `--warmup=N` yarışı N sn ileri sarar, `--bot` arabanı bot sürer (yarış çizgisi çizilmez), `--autodrive` yapay zekâ sürer ama yarış çizgisi görünür, `--low` gölgesiz, `--perf` her 30 karede fps/çizim sayısı, `--touch` dokunmatik düzen. llvmpipe yavaş: pit ekranında `--frame=16` (pit oyunu gerçek zamanla biter).
 - `cover.png`: `--screen=cover --seed=3 --warmup=14 --resolution 2400x1260 --frame=30`, 1200×630'a küçültülüp 256 renge indirildi (~275 KB).
 - Web: `godot --headless --path . --export-release "Web" ../../lab/formula/index.html`. Şablon `web_nothreads_release`; `index.wasm` Kurye'ninkiyle bayt bayt aynı, değişen `index.pck` (~740 KB).
-- Web testi: `--export-release "WebTest" /tmp/formula-web/index.html`, sonra `MATE_XY=234,390 SP1_XY=220,250 SP2_XY=220,455 python3 tests/web_test.py /tmp/formula-web /tmp/formula-shots`. Başsız Chrome'da (SwiftShader) 3D ~3 fps; gerçek ekran kartında sorun değil, burada sadece hata ve görüntü kontrolü.
+- Web testi: `--export-release "WebTest" /tmp/formula-web/index.html`, sonra `python3 tests/web_test.py /tmp/formula-web /tmp/formula-shots` (rehberli yeni kariyer → hoş geldin kartı → ilk yarış kartları Enter ile → sürüş → mola). Başsız Chrome'da (SwiftShader) 3D ~3 fps; gerçek ekran kartında sorun değil, burada sadece hata ve görüntü kontrolü.
 
 ## Sonra (karar verilmedi)
 
