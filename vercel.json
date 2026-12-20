@@ -25,6 +25,7 @@
     { "source": "/kelime-tenisi/:path*", "destination": "/lab/kelime-tenisi/:path*", "permanent": false },
     { "source": "/uzay-hatti/:path*", "destination": "/lab/uzay-hatti/:path*", "permanent": false },
     { "source": "/harf-kutusu/:path*", "destination": "/lab/harf-kutusu/:path*", "permanent": false },
+    { "source": "/rush-fun/:path*", "destination": "/lab/rush-fun/:path*", "permanent": false },
     { "source": "/oyunlar.json", "destination": "/lab/oyunlar.json", "permanent": false }
   ]
 }
