@@ -1,5 +1,5 @@
 /* Odalar — "Arkadaşlarla oyna" for the Lab games that share one kind of room:
- * Balon Yarışı, Kanyon, Rüzgâr Kaptanı, Sekme, Sur Muhafızı, SONGbox, Kelime Düellosu.
+ * Balon Yarışı, Kanyon, Rüzgâr Kaptanı, Sekme, Sur Muhafızı, SONGbox, Kelime Düellosu, Süzül.
  * Server: fish/sunucu/src/genel-oda.js (routes /<oyun>/lobi and /<oyun>/oda/<id>).
  *
  * Every page plays its own game, from the same seed, and tells the room its score and a small live

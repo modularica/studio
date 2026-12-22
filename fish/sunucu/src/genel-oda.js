@@ -1,8 +1,8 @@
 // One room for the Lab games that don't need the server to run the game itself: Balon Yarışı,
-// Kanyon, Rüzgâr Kaptanı, Sekme, Sur Muhafızı, SONGbox and Kelime Düellosu. The page side is hesap/oda.js.
+// Kanyon, Rüzgâr Kaptanı, Sekme, Sur Muhafızı, SONGbox, Kelime Düellosu and Süzül. The page side is hesap/oda.js.
 //
 // Every page plays its own game (the same seed for everyone) and tells the room how it's doing:
-// a score, a small live state the other pages draw (a ghost jet, a balloon's height, a boat), and
+// a score, a small live state the other pages draw (a ghost jet, a balloon's height, a boat, a paraglider), and
 // when it's done. The room keeps the waiting room, starts the round, passes the states around,
 // ends the round and ranks everyone.
 //
@@ -32,7 +32,8 @@ export const OYUNLAR = {
   sekme: { en: 8, sure: 15 * 60, sonra: 0, sira: 'puan' },
   sur: { en: 8, sure: 40 * 60, sonra: 0, sira: 'puan' },
   songbox: { en: 8, sure: 15 * 60, sonra: 0, sira: 'puan' },
-  kelime: { en: 2, sure: 30 * 60, sonra: 0, sira: 'puan', kayit: 800, geri: 5 * 60 }
+  kelime: { en: 2, sure: 30 * 60, sonra: 0, sira: 'puan', kayit: 800, geri: 5 * 60 },
+  suzul: { en: 8, sure: 10 * 60, sonra: 0, sira: 'puan' }
 };
 
 const TICK_MS = 100;             // the round's clock: 10 steps a second

@@ -1,0 +1,17 @@
+/* ---------- Sound ---------- */
+let AC,mst,wind,wf,mute=false;try{mute=localStorage.getItem('suzul.ses')=='0'}catch{}
+const icon=()=>$('snd').innerHTML='<svg viewBox="0 0 26 26" fill="none" stroke="#1d2a3a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v6h4l6 5V5L8 10Z" fill="#1d2a3a"/>'+(mute?'<path d="m18 10 6 6m0-6-6 6"/>':'<path d="M18 9.5q3 3.5 0 7M21 7q5 6 0 12"/>')+'</svg>';icon();
+function audio(){if(AC){AC.resume();return}try{AC=new(window.AudioContext||webkitAudioContext)()}catch{return}mst=AC.createGain();mst.gain.value=mute?0:.8;mst.connect(AC.destination);
+ const b=AC.createBuffer(1,AC.sampleRate*3,AC.sampleRate),D=b.getChannelData(0);let l=0;for(let i=0;i<D.length;i++){l=l*.96+(random()*2-1)*.04;D[i]=l*5}const s=AC.createBufferSource();s.buffer=b;s.loop=true;wf=AC.createBiquadFilter();wf.type='bandpass';wf.Q.value=.6;wf.frequency.value=400;wind=AC.createGain();wind.gain.value=0;s.connect(wf).connect(wind).connect(mst);s.start();
+ const dl=AC.createDelay(1);dl.delayTime.value=.42;const fb=AC.createGain();fb.gain.value=.38;dl.connect(fb).connect(dl);dl.connect(mst);audio.dl=dl;nxt=AC.currentTime+.3}
+const note=(f,t,l,v,ty='triangle')=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(l>2?l*.35:.012));g.gain.exponentialRampToValueAtTime(.0005,t+l);o.connect(g);g.connect(mst);g.connect(audio.dl);o.start(t);o.stop(t+l+.1)};
+const CH=[[0,7,12,16],[-3,4,9,16],[-7,5,9,12],[-5,2,11,14]],SC=[0,2,4,7,9,12,14,16,19,21];let nxt=0,bt=0,mel=5;
+function music(){if(!AC||AC.state!='running')return;while(nxt<AC.currentTime+.25){const c=CH[(bt>>4)%4],f=n=>261.63*2**(n/12);if(bt%16==0)for(const n of c)note(f(n-12),nxt,5.4,.03,'sine');if(bt%4==0)note(f(c[(bt>>2)%4]),nxt,1.6,.035);if(random()<(bt%2?.18:.42)&&!(bt%64>51)){mel=clamp(mel+floor(random()*5)-2,1,9);note(f(SC[mel]+12),nxt,1.5,.05,'sine')}nxt+=.33;bt++}}
+const gullCry=()=>{if(!AC)return;const t=AC.currentTime;for(let i=0;i<2;i++){const o=AC.createOscillator(),g=AC.createGain(),s=t+i*.17;o.type='sawtooth';o.frequency.setValueAtTime(900,s);o.frequency.linearRampToValueAtTime(1350,s+.05);o.frequency.exponentialRampToValueAtTime(760,s+.15);g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.022,s+.03);g.gain.linearRampToValueAtTime(0,s+.16);o.connect(g).connect(mst);o.start(s);o.stop(s+.2)}[0,4,7].forEach((n,i)=>note(1046.5*2**(n/12),t+.08*i,.7,.05,'sine'))};
+const thud=(f=90,v=.2)=>{if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.5,t+.1);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g).connect(mst);o.start(t);o.stop(t+.2)};
+$('snd').onclick=()=>{mute=!mute;try{localStorage.setItem('suzul.ses',mute?'0':'1')}catch{}icon();audio();if(mst)mst.gain.value=mute?0:.8};
+/* small sounds for stamps, deliveries, quests and greetings */
+const coin=()=>{if(!AC)return;const t=AC.currentTime;note(1318.5,t,.22,.028);note(1760,t+.06,.35,.028)};
+const stampS=()=>{thud(140,.25);if(AC)[0,4,7,12].forEach((n,i)=>note(659.3*2**(n/12),AC.currentTime+.05+i*.07,.9,.05,'sine'))};
+const fanfare=()=>{if(AC)[0,4,7,12,16].forEach((n,i)=>note(523.25*2**(n/12),AC.currentTime+i*.09,1.4,.055))};
+const bell=()=>{if(!AC)return;const t=AC.currentTime;note(880,t,2.2,.06,'sine');note(1320,t,1.6,.03,'sine');note(2217,t,.8,.015,'sine')};
