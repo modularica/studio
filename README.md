@@ -21,6 +21,7 @@ Uzi Games (uzigames.com): the games Uzay and his dad make together.
 | `/lab/kelime-tenisi/` | Kelime Düellosu (Word Duel; first called Kelime Tenisi): change one letter of the word that comes to you and send it back before your time runs out; a word with no way out wins the point. Two players face to face on one screen, or against a bot; Turkish (inflected words count too) and English |
 | `/lab/rush-fun/` | Rush Fun: a race where your ride changes at every gate (run, motorbike, top-down car, glider), with six powers, against three bots |
 | `/lab/suzul/` | Süzül: paraglide along the coast in a hand-inked 3D world; deliver letters, earn stamps for new wings, fly the daily route; two on one screen or with friends in rooms |
+| `/lab/ebelemce/` | Ebelemce: first-person tag in a dark school maze; flashlight, traps, decoys, a jail and five floors; against bots or with friends using a party code |
 
 ## Run locally
 

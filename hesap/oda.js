@@ -1,5 +1,5 @@
 /* Odalar — "Arkadaşlarla oyna" for the Lab games that share one kind of room:
- * Balon Yarışı, Kanyon, Rüzgâr Kaptanı, Sekme, Sur Muhafızı, SONGbox, Kelime Düellosu, Süzül.
+ * Balon Yarışı, Kanyon, Rüzgâr Kaptanı, Sekme, Sur Muhafızı, SONGbox, Kelime Düellosu, Süzül, Ebelemce.
  * Server: fish/sunucu/src/genel-oda.js (routes /<oyun>/lobi and /<oyun>/oda/<id>).
  *
  * Every page plays its own game, from the same seed, and tells the room its score and a small live
@@ -25,6 +25,8 @@
  *     saat: false,                   // true: always show the round's clock under the live ranking
  *     izle: true,                    // after oda.bitir(), show "you're done, waiting for the others"
  *     enAz: 1,                       // the host can start once this many players are in the room
+ *     kod: true,                     // party codes: a new room gets a short code (5 letters/digits), shown in the
+ *                                    // waiting room; friends can type it on the room list
  *     yazi: { notTek: '…' },         // this game's own wording for some of the texts below (YAZI)
  *     basla(m) {},                   // a round starts: { tohum, tur, ayar, kadro, gecen (ms since it started), sure, ben }
  *     durum(liste, m) {},            // ~10 a second: [{ no, ad, renk, p, b (ms when done, 0 still playing), v, ben }]
@@ -75,6 +77,7 @@
       ust: 'Arkadaşlarla oyna', odalar: 'Odalar', bakiliyor: 'Odalara bakılıyor…',
       aciklama: 'Bir oda kur ya da arkadaşının odasına katıl. Bir odada en çok 8 kişi olur.',
       bos: 'Şu an açık oda yok. Bir oda kur, sonra “Arkadaşını çağır” ile linki gönder.',
+      kod: 'Parti kodu', kodYaz: 'Parti kodunu yaz', kodHata: 'Parti kodu 5 harf ya da rakamdan oluşur.', kodYok: 'Bu kodla açık bir parti yok. Kodu kontrol et ya da kendi partini kur.',
       kur: 'Oda kur', geri: 'Geri', katil: 'Katıl', dolu: 'Dolu',
       odasi: (n) => ninki(n) + ' odası', kisi: (n) => n + ' kişi', bekliyor: 'başlamayı bekliyor', oyunda: 'oyun sürüyor',
       kuruluyor: 'Odan kuruluyor…', katiliniyor: 'Katılınıyor…',
@@ -106,6 +109,7 @@
       ust: 'Play with friends', odalar: 'Rooms', bakiliyor: 'Looking for rooms…',
       aciklama: 'Start a room or join a friend’s. Up to 8 players in a room.',
       bos: 'No open rooms right now. Start one, then send the link with “Invite a friend”.',
+      kod: 'Party code', kodYaz: 'Type a party code', kodHata: 'A party code has 5 letters or digits.', kodYok: 'No open party with that code. Check the code or start your own.',
       kur: 'Start a room', geri: 'Back', katil: 'Join', dolu: 'Full',
       odasi: (n) => (String(n || '').trim() || 'Someone') + '’s room', kisi: (n) => n + (n === 1 ? ' player' : ' players'),
       bekliyor: 'waiting to start', oyunda: 'playing',
@@ -184,6 +188,15 @@ p{margin:0;font-size:15px;line-height:1.42}
 .mini:disabled{opacity:.4;cursor:default}
 .mini.acik{background:var(--dugme);color:var(--dugmeYazi);border-color:var(--kenar)}
 button:focus-visible{outline:3px solid var(--ana);outline-offset:2px}
+.kodGir{display:flex;gap:8px}
+.kodGir input{flex:1;min-width:0;height:50px;border:2.5px solid var(--kenar);border-radius:15px;background:var(--dugme);color:var(--dugmeYazi);font:800 22px/1 var(--baslik);letter-spacing:.12em;text-align:center;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+.kodGir input::placeholder{font-size:16px;letter-spacing:0;text-transform:none;color:inherit;opacity:.65}
+.kodGir input:focus{outline:3px solid var(--ana);outline-offset:1px}
+.kodGir .mini{min-width:84px;border-radius:15px}
+.sira.altta{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));margin:0 -18px calc(-18px - env(safe-area-inset-bottom,0px));padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 18px);background:var(--zemin)}
+.kod{text-align:center;background:var(--satir);border-radius:16px;padding:10px}
+.kod small{display:block;font-size:14px;font-weight:600;opacity:.75}
+.kod b{font:800 44px/1.1 var(--baslik);letter-spacing:.14em;margin-right:-.14em;-webkit-user-select:text;user-select:text}
 .link{word-break:break-all;font-size:13px;user-select:text;-webkit-user-select:text}
 .nokta::after{content:'';animation:nokta 1.4s steps(4) infinite}
 @keyframes nokta{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
@@ -224,6 +237,10 @@ button:focus-visible{outline:3px solid var(--ana);outline-offset:2px}
     try { crypto.getRandomValues(b); } catch (e) { for (let i = 0; i < 8; i++) b[i] = Math.random() * 256; }
     return Array.from(b, (x) => abc[x % abc.length]).join('');
   }
+  // Party codes: a room id is always 8 characters; with a code it is the code's 5 plus this ending.
+  const KOD_SON = 'pkd', KOD_ABC = 'abcdefghjkmnpqrstuvwxyz23456789';   // no i, l, o, 0, 1
+  function yeniKodId() { return Array.from(yeniId().slice(0, 5), (x) => (KOD_ABC.includes(x) ? x : 'x')).join('') + KOD_SON; }
+  const kodu = (id) => (id && id.length === 8 && id.endsWith(KOD_SON) ? id.slice(0, 5).toUpperCase() : '');
   function anahtar() {
     try { return window.Hesap && Hesap.anahtar ? Hesap.anahtar().catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); }
   }
@@ -256,6 +273,7 @@ button:focus-visible{outline:3px solid var(--ana);outline-offset:2px}
   function kur(cfg) {
     cfg = Object.assign({ dil: 'tr', sira: 'puan', izle: true, canli: { top: '64px', right: '8px' }, ayarlar: [] }, cfg || {});
     const Y = Object.assign({}, YAZI[cfg.dil] || YAZI.tr, cfg.yazi || {});
+    if (cfg.kod) Y.hata = Object.assign({}, Y.hata, { yok: Y.kodYok });
     const tema = Object.assign({
       zemin: '#fffaf0', yazi: '#1d2433', ana: '#e4472d', anaYazi: '#fff', satir: '#fff', cizgi: 'rgba(29,36,51,.12)', kotu: '#c2362b',
       bildirimUst: '64px',
@@ -352,8 +370,20 @@ button:focus-visible{outline:3px solid var(--ana);outline-offset:2px}
         const ol = mk('ol', 'liste'); ol.id = 'odalar';
         const d = mk('p', 'durum'); d.id = 'odaDurum'; d.setAttribute('role', 'status');
         const sira = mk('div', 'sira');
-        const kurB = dugme(Y.kur, 'ana', () => katil(yeniId(), true)); kurB.id = 'odaKur';
+        const kurB = dugme(Y.kur, 'ana', () => katil(cfg.kod ? yeniKodId() : yeniId(), true)); kurB.id = 'odaKur';
         sira.append(kurB, dugme(Y.geri, '', () => { lobiKapat(); kapatSayfa(); }));
+        if (cfg.kod) {
+          const f = mk('form', 'kodGir'), g = mk('input'), b = mk('button', 'mini', Y.katil);
+          g.maxLength = 7; g.placeholder = Y.kodYaz; g.setAttribute('aria-label', Y.kodYaz);
+          g.autocomplete = 'off'; g.spellcheck = false; g.setAttribute('autocapitalize', 'characters'); g.setAttribute('enterkeyhint', 'go');
+          f.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const v = g.value.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (v.length !== 5) { soyle(Y.kodHata, true); g.focus(); return; }
+            katil(v + KOD_SON, false);
+          });
+          f.append(g, b); k.append(f);
+        }
         k.append(ol, d, sira);
       });
       o.satirlar.clear();
@@ -399,7 +429,8 @@ button:focus-visible{outline:3px solid var(--ana);outline-offset:2px}
     function listeCiz() {
       const ol = kok.getElementById('odalar');
       if (!ol) return;
-      soyle('');
+      const dm = kok.getElementById('odaDurum');
+      if (!cfg.kod || !dm || !dm.classList.contains('kotu') || dm.textContent === Y.listeKoptu) soyle(''); // keep "no such party" on screen
       if (!o.odalarListe.length) {
         o.satirlar.clear();
         ol.replaceChildren(mk('li', 'bos', Y.bos));
@@ -542,11 +573,12 @@ button:focus-visible{outline:3px solid var(--ana);outline-offset:2px}
       for (const g of cfg.ayarlar) a[g.k] = g.v;
       return a;
     }
+    function ayarOzet(a) { return cfg.ayarlar.filter((g) => !g.goster || g.goster(a)).map((g) => ((g.secenek.find((s) => s.d === a[g.k]) || {}).ad || '')).filter(Boolean).join(' · '); }
     function ayarYolla(a) {
       a = Object.assign({}, a);
       delete a.yazi;
       let yazi = '';
-      try { yazi = cfg.ayarYazi ? cfg.ayarYazi(a) : cfg.ayarlar.filter((g) => !g.goster || g.goster(a)).map((g) => ((g.secenek.find((s) => s.d === a[g.k]) || {}).ad || '')).filter(Boolean).join(' · '); } catch (e) { /* ignore */ }
+      try { yazi = cfg.ayarYazi ? cfg.ayarYazi(a) : ayarOzet(a); } catch (e) { /* ignore */ }
       if (yazi) a.yazi = String(yazi).slice(0, 60);
       o.ayar = a;
       yolla({ t: 'ayar', ayar: a });
@@ -558,6 +590,7 @@ button:focus-visible{outline:3px solid var(--ana);outline-offset:2px}
       const benKurucu = o.ben === o.kurucu, n = o.kisiler.length;
       sayfa('bekle', (k) => {
         baslik(k, Y.bekleme, Y.odasi(kurucuAd));
+        if (cfg.kod && kodu(o.id)) { const kd = mk('div', 'kod'); kd.append(mk('small', '', Y.kod), mk('b', '', kodu(o.id))); k.append(kd); }
         const ol = mk('ol', 'liste');
         for (const x of o.kisiler) {
           const li = mk('li', x.no === o.ben ? 'ben' : '');
@@ -585,20 +618,20 @@ button:focus-visible{outline:3px solid var(--ana);outline-offset:2px}
               s.append(kutu);
             }
             k.append(s);
-          } else if (a && a.yazi) k.append(mk('p', 'ozet', a.yazi));
+          } else if (a && a.yazi) k.append(mk('p', 'ozet', cfg.kod ? ayarOzet(a) || a.yazi : a.yazi)); // with codes, pages may be in different languages
         }
         const d = mk('p', 'durum'); d.setAttribute('role', 'status');
         if (benKurucu) d.textContent = ((n < 2 ? Y.notTek : Y.notHazir(n)) + ' ' + Y.gecGelen).trim();
         else { d.append(Y.notBekle(kurucuAd)); d.append(mk('span', 'nokta')); }
         const davetNot = mk('p', 'durum'); davetNot.hidden = true;
-        const sira = mk('div', 'sira');
+        const sira = mk('div', 'sira' + (cfg.kod ? ' altta' : ''));
         if (benKurucu) {
           const b = dugme(Y.baslat, 'ana', () => yolla({ t: 'basla' }));
           b.disabled = n < (cfg.enAz || 1);
           sira.append(b);
         }
         sira.append(dugme(Y.cagir, '', () => davet(davetNot)), dugme(Y.cik, '', cik));
-        k.append(d, sira, davetNot);
+        if (cfg.kod) k.append(d, davetNot, sira); else k.append(d, sira, davetNot);
       });
     }
     async function davet(not) {
@@ -825,6 +858,7 @@ button:focus-visible{outline:3px solid var(--ana);outline-offset:2px}
       get aktif() { return o.aktif; },
       get odada() { return !!o.id; },
       get id() { return o.id; },
+      get kod() { return kodu(o.id); },
       get ben() { return o.ben; },
       get ayar() { return o.ayar; },
       get acik() { return !sahne.hidden; },
