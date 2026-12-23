@@ -13,6 +13,13 @@ Karanlık okulda birinci şahıs ebelemece. Tek dosya: `index.html` (three.js 0.
 - Kovalamacada müzik çalar; ebe 2 metreden yakına gelip de kaçarsan "Kıl payı" ödülü verilir.
 - Botlarla ölçülen kaçış oranı (orta): 1. kat yaklaşık %50, 2–5. kat %25–45.
 
+## Saklambaç (23 Aralık 2026)
+
+- Menüde Kaçış / Saklambaç. Tur saklambaçsa `saklam` doğrudur; ayarları `AYAR.saklambac`. Aynı labirent ve karakterler, renkler 5 kattan rastgele; çıkış, ikinci ebe, ebe tuzağı ve kurtarma yok, kapılar kapalı.
+- Işıklar açıkken ebe sayar (`G.ebeBasla`; ebe oyuncuysa ekranı kapalıdır), sonra ışıklar söner. Herkesin tek canı var. Karanlıkta duran ve feneri kapalı oyuncu ancak 3,5 m'den görülür. Dolap 25 sn sonra gıcırdar.
+- Bot ebe dolapları tek tek açar (`dolapBak`), son dakikada saklananları koklar. Bot kaçanlar `saklanGit()` ile dolap ya da köşe seçer.
+- En sona kalan kazanır; tek başına oynarken 4 bot saklanır. Ebenin ödülü (`bul`, `hepsi`) bilerek küçük: en çok altını en sona kalan almalı.
+
 ## Odalar
 
 - Ortak odalar (`hesap/oda.js`, sunucuda `ebe`), parti koduyla. Her sayfa kendi oyuncusunu yürütür ve durumunu saniyede 10 kez yollar (`netV`): konum, yön, bayraklar, can, dolap.
