@@ -368,7 +368,7 @@ const stC=new Map();
 const stopAt=j=>{let s=stC.get(j);if(!s){let d=j<1?640:j*GAP+250+gapW(j)*1.1+30+25*h1(j*1.7);
   const b=round(d/RLEN)*RLEN;if(b>0&&abs(d-b)<280)d=b+280;
   s={j,d,u:34+18*h1(j*3.1+1),ok:gapF(d)>.9,r:regI(d)};s.x=E(d)+s.u;s.y=land(s.u,d);stC.set(j,s)}return s};
-const stopsNear=(d,a,b)=>{const o=[];for(let j=max(0,floor((d-a-1100)/GAP));j*GAP+400<d+b;j++){const s=stopAt(j);if(s.ok&&s.d>d-a&&s.d<d+b)o.push(s)}return o};
+const stopsNear=(d,a,b)=>{const o=[];for(let j=max(0,floor((d-a-1100)/GAP));j*GAP+400<d+b;j++){const s=stopAt(j);if(s.ok&&s.d>=d-a&&s.d<d+b)o.push(s)}return o}; /* >=: the first stop sits exactly where two coast pieces meet */
 function setWorld(seed,r0,d0){SEED=seed;REG0=r0;DAY0=d0;thC.clear();stC.clear()}
 /* ---------- Palettes through the day ---------- */
 const C=h=>new T.Color(h),V=(x,y,z)=>new T.Vector3(x,y,z).normalize();
