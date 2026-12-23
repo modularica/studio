@@ -111,7 +111,7 @@ function hud(){const p=P[0],fl=p.mode=='fly',alt=max(0,p.h-pilotH),pc=v=>clamp(v
  const w=!fl?GST[p.mode]||'':p.vy>.35?(p.inT?'Sıcak hava kaldırıyor':'Yükseliyorsun'):p.vy<-.35?'Alçalıyorsun':'Dengedesin';if(w!=S.w){$('stt').textContent=S.w=w;$('st').className='o '+(!fl?'':p.vy>.35?'up':p.vy<-.35?'down':'')}
  $('arr').style.transform=`rotate(${!fl?90:clamp(90-p.vy*45,0,180)}deg)`;
  const th=p.th,tip=fl||toastT>0&&S.letT>0?'':groundTip(p);$('mark').classList.toggle('go',p.mode=='lift'&&p.wa>.6);
- if(tip)pin($('mark'),S.mk,p.x,p.h,-p.d,tip,true,S.letT>0?.4:.23,.9);else if(fl&&p.air>3&&th&&p.td<420&&p.h<200)pin($('mark'),S.mk,Es(th.d)+th.u,p.h+(p.inT?0:9),-th.d,p.inT?(abs(p.bank)>.4?'Böyle dön, yükseliyorsun':'Bir yana sürükle ve tut'):`Sıcak hava · ${round(p.td/10)*10} m`,p.inT,p.inT?.3:.24,.44);else unpin($('mark'),S.mk);
+ if(tip)pin($('mark'),S.mk,p.x,p.h,-p.d,tip,true,S.letT>0?.4:S.room||toastT>.4?.36:.23,.9);else if(fl&&p.air>3&&th&&p.td<420&&p.h<200)pin($('mark'),S.mk,Es(th.d)+th.u,p.h+(p.inT?0:9),-th.d,p.inT?(abs(p.bank)>.4?'Böyle dön, yükseliyorsun':'Bir yana sürükle ve tut'):`Sıcak hava · ${round(p.td/10)*10} m`,p.inT,p.inT?.3:.24,.44);else unpin($('mark'),S.mk);
  const s=S.stops.find(s=>!S.del.has(s.j)&&s.d>p.d-90),sd=s?hypot(s.x-p.x,s.d-p.d):0;
  if(s&&sd<900&&(fl?p.air>3:sd<90))pin($('mailm'),S.mm,s.x,s.y+(fl?10:4),-s.d,!fl?'Posta kutusu':sd<70?'Buraya in':`Mektup · ${round(sd/10)*10} m`,false,.47,.72);else unpin($('mailm'),S.mm)}
 function timers(dt){if(toastT>0&&(toastT-=dt)<=0)$('toast').className='o hide';if(hintT>0&&((hintT-=dt)<=0||S.mode!='play')){$('hint').className='hide';hintT=0}
