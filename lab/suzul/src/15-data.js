@@ -76,9 +76,9 @@ const QORDER=['gull','mail','dist','gap','therm','soft','light','alt','hello','d
 /* ---------- Hints ---------- */
 const HN={steer:'Parmağını sağa sola sürükle, dön.',lift:'Rüzgâr falezin önünde yükselir. Kenara yakın süzül, seni kaldırsın.',gull:'Bir martı! Yanına uç, seninle gelsin.',
  gap:'İleride falez alçalıyor, orada rüzgâr yok. Önce yüksel.',low:'Alçalıyorsun. Falezin kenarına dön.',
- th2:'Sarı sütun sıcak hava. İçine gir, parmağını bir yana sürükleyip tut: daire çizerek yükselirsin.',grass:'Çimene indin. Kenara koş, yeniden atla!',
+ th2:'Sarı sütun sıcak hava. İçine gir, parmağını bir yana sürükleyip tut: daire çizerek yükselirsin.',grass:'Çimene indin. Kanadını serip kenardan yeniden kalkacaksın.',
  speed:'Yukarı sürükle: hızlan. Aşağı sürükle: yavaşla ve alçal.',mail:'İleride bir mektup var. Zarfın altındaki halkaya in: aşağı sürükle, yavaşla ve alçal.',
- box:'Posta kutusuna koş, mektubu bırak.',mist:'İleride sis var. Düz uç, arkasında yeni bir bölge başlıyor.',lamp:'Fenerin lambasına yakın geçersen fenerci selam verir.'};
+ box:'Kutunun yanına indin. Mektubu bırakıyorsun.',mist:'İleride sis var. Düz uç, arkasında yeni bir bölge başlıyor.',lamp:'Fenerin lambasına yakın geçersen fenerci selam verir.'};
 
 /* ---------- The letters you carry: one story, told a letter at a time ---------- */
 const LETTERS=[

@@ -3,10 +3,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#2a63a6">
 <title>Süzül</title>
-<meta name="description" content="Beyaz falezden koş, atla ve yamaç paraşütünle kıyı boyunca süzül. Sıcak havada yüksel, posta kutularının yanına inip mektup teslim et, pul biriktirip yeni paraşütler ve kasklar al.">
+<meta name="description" content="Kanadını kaldır, beyaz falezden kalk ve yamaç paraşütünle kıyı boyunca süzül. Sıcak havada yüksel, posta kutularının yanına inip mektup teslim et, pul biriktirip yeni paraşütler ve kasklar al.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Süzül">
-<meta property="og:description" content="Beyaz falezden koş, atla ve yamaç paraşütünle kıyı boyunca süzül. Sıcak havada yüksel, posta kutularının yanına inip mektup teslim et, pul biriktirip yeni paraşütler ve kasklar al.">
+<meta property="og:description" content="Kanadını kaldır, beyaz falezden kalk ve yamaç paraşütünle kıyı boyunca süzül. Sıcak havada yüksel, posta kutularının yanına inip mektup teslim et, pul biriktirip yeni paraşütler ve kasklar al.">
 <meta property="og:image" content="https://uzigames.com/lab/suzul/cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -50,9 +50,9 @@ button:disabled{opacity:.55;cursor:default}
 #st svg{width:26px;height:26px;transition:transform .25s}#st.up{color:#c9f27a}#st.down{color:#ffb39e}#st path{fill:currentColor}
 #hud.duo{text-align:center}#hud.duo #cnt{justify-content:center}#hud.duo #gauge,#hud.duo #st{display:none}
 .ps{position:fixed;font-weight:900;font-size:18px;pointer-events:none;transition:opacity .3s}
-#split{position:fixed;background:var(--ink);pointer-events:none}
+#split{position:fixed;background:var(--ink);pointer-events:none}.cut{position:fixed;background:var(--paper);opacity:0;pointer-events:none}
 #mark,#mailm{position:fixed;left:0;top:0;pointer-events:none;color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:7px 12px 4px;font-weight:700;font-size:16px;line-height:1.15;white-space:nowrap;transition:opacity .3s}
-#mark{background:var(--sun)}#mailm{background:var(--paper);border-color:var(--coral)}
+#mark{background:var(--sun);white-space:pre;text-align:center}#mark.go{background:#c9f27a;font-size:21px}#mailm{background:var(--paper);border-color:var(--coral)}
 .gt{position:fixed;left:0;top:0;pointer-events:none;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:4px 9px 1px;font-weight:700;font-size:14px;line-height:1.2;white-space:nowrap;transition:opacity .3s}
 .stick{position:fixed;width:104px;height:104px;margin:-52px;border:3px solid #f6ecd9aa;border-radius:50%;pointer-events:none;transition:opacity .2s}
 .stick i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;background:#f6ecd9cc;border:3px solid var(--ink)}
@@ -133,7 +133,7 @@ ol.board li{display:flex;gap:8px;padding:3px 0}ol.board li b{margin-left:auto;wh
  #mcol button{padding-top:11px;padding-bottom:8px;min-height:42px}#mgrid{grid-template-columns:repeat(3,1fr);gap:7px}#mgrid button{font-size:14px;padding-left:2px;padding-right:2px;white-space:nowrap}#mgrid .dot{min-width:17px;margin-left:3px;padding:2px 4px 0;font-size:11px}.quests{font-size:14px;padding:5px 12px 4px}
  #toast{top:10%}#hint{bottom:12px;left:128px;max-width:270px;font-size:15px}#letter{top:14px;left:auto;right:76px;transform:rotate(-1.2deg);width:320px}
  .big{font-size:40px}#end .card{padding:14px 20px;width:min(100%,560px)}#end p{margin-bottom:6px}#end .quests{display:none}#end .col{display:grid;grid-template-columns:auto 1fr}#again{font-size:17px;white-space:nowrap;padding-left:14px;padding-right:14px}.tri{gap:6px}.tri button{font-size:13px}
- #panel .card{width:min(100%,780px);padding:14px 18px}#panel .col{flex-direction:row}#panel .col button{flex:1;min-height:44px;padding-top:12px;padding-bottom:9px}#panel .card.g{display:grid;grid-template-columns:repeat(4,1fr);gap:0 14px;padding:14px 18px}#panel .card.g h2,#panel .card.g .col{grid-column:1/-1}#panel .card.g section{display:block}#panel .card.g section svg{margin:0 auto 6px;height:74px}#panel .card.g p{font-size:14px}
+ #panel .card{width:min(100%,780px);padding:14px 18px}#panel .col{flex-direction:row}#panel .col button{flex:1;min-height:44px;padding-top:12px;padding-bottom:9px}#panel .card.g{display:grid;grid-template-columns:repeat(5,1fr);gap:0 11px;padding:14px 18px}#panel .card.g h2,#panel .card.g .col{grid-column:1/-1}#panel .card.g section{display:block}#panel .card.g section svg{margin:0 auto 6px;width:100%;height:74px}#panel .card.g p{font-size:13px}
  #shop{left:auto;top:0;width:min(52vw,440px);height:auto;border-top:0;border-left:3px solid var(--ink);border-radius:22px 0 0 22px}
  #snd{right:auto;left:12px;top:auto;bottom:12px}#q{right:auto;left:68px;top:auto;bottom:12px}
  #hud{padding-left:20px}#gauge{bottom:52px}
@@ -145,7 +145,7 @@ ol.board li{display:flex;gap:8px;padding:3px 0}ol.board li b{margin-left:auto;wh
 <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.500" y="5" width="19" height="14" rx="2.500" fill="#f6ecd9" stroke="#1d2a3a" stroke-width="2.400"/><path d="M3.500 7l8.500 6 8.500-6" fill="none" stroke="#1d2a3a" stroke-width="2.400" stroke-linejoin="round"/></symbol>
 </defs></svg>
 <canvas id="c"></canvas>
-<div id="split" class="hide"></div>
+<div id="split" class="hide"></div><div id="cut0" class="cut"></div><div id="cut1" class="cut"></div>
 <div id="hud" class="hide"><b class="o" id="dist">0 m</b>
 <div id="cnt" class="o"><svg class="ic"><use href="#i-gull"/></svg><span id="gulls">0</span><svg class="ic"><use href="#i-mail"/></svg><span id="hmail">0</span><svg class="ic"><use href="#i-pul"/></svg><span id="hpul">0</span></div>
 <div id="tag" class="hide">Günün rotası</div>
@@ -160,7 +160,7 @@ ol.board li{display:flex;gap:8px;padding:3px 0}ol.board li b{margin-left:auto;wh
 <div id="hint" class="hide"></div>
 <div id="menu"><h1>Süzül</h1><p class="o" id="best"></p>
 <div id="mcol"><div class="quests" id="quests"></div>
-<button id="go">Koşmaya başla</button>
+<button id="go">Uçuşa başla</button>
 <button id="from" class="o hide"></button>
 <div id="mgrid"><button class="sm alt" id="bdaily">Günün rotası</button><button class="sm alt" id="broom" hidden>Arkadaşlarla uç</button><button class="sm alt" id="btwo">İki kişilik</button><button class="sm alt" id="brank">Sıralama</button><button class="sm alt" id="bshop">Dükkân</button><button class="sm alt" id="bmail">Mektuplar</button></div></div></div>
 <div id="wallet"><svg class="ic"><use href="#i-pul"/></svg><span id="wpul">0</span></div>
@@ -284,9 +284,9 @@ const QORDER=['gull','mail','dist','gap','therm','soft','light','alt','hello','d
 /* ---------- Hints ---------- */
 const HN={steer:'Parmağını sağa sola sürükle, dön.',lift:'Rüzgâr falezin önünde yükselir. Kenara yakın süzül, seni kaldırsın.',gull:'Bir martı! Yanına uç, seninle gelsin.',
  gap:'İleride falez alçalıyor, orada rüzgâr yok. Önce yüksel.',low:'Alçalıyorsun. Falezin kenarına dön.',
- th2:'Sarı sütun sıcak hava. İçine gir, parmağını bir yana sürükleyip tut: daire çizerek yükselirsin.',grass:'Çimene indin. Kenara koş, yeniden atla!',
+ th2:'Sarı sütun sıcak hava. İçine gir, parmağını bir yana sürükleyip tut: daire çizerek yükselirsin.',grass:'Çimene indin. Kanadını serip kenardan yeniden kalkacaksın.',
  speed:'Yukarı sürükle: hızlan. Aşağı sürükle: yavaşla ve alçal.',mail:'İleride bir mektup var. Zarfın altındaki halkaya in: aşağı sürükle, yavaşla ve alçal.',
- box:'Posta kutusuna koş, mektubu bırak.',mist:'İleride sis var. Düz uç, arkasında yeni bir bölge başlıyor.',lamp:'Fenerin lambasına yakın geçersen fenerci selam verir.'};
+ box:'Kutunun yanına indin. Mektubu bırakıyorsun.',mist:'İleride sis var. Düz uç, arkasında yeni bir bölge başlıyor.',lamp:'Fenerin lambasına yakın geçersen fenerci selam verir.'};
 
 /* ---------- The letters you carry: one story, told a letter at a time ---------- */
 const LETTERS=[
@@ -764,7 +764,7 @@ document.addEventListener('touchmove',e=>{if(!e.target.closest?.('.scroll,#tabs'
 function input(){for(let i=0;i<2;i++){const k=n=>min(1,(keys[n+i]||0)+(TWO?0:keys[n+(1-i)]||0));let x=k('r')-k('l'),y=k('u')-k('d');const pt=pads[i].pt;
  if(pt){const f=v=>{const a=clamp((abs(v)-5)/50,0,1);return sign(v)*a**1.15};x=f(pt.dx);y=-f(pt.dy)*(abs(pt.dy)>16?1:0)}P[i].in.x=clamp(x,-1,1);P[i].in.y=clamp(y,-1,1)}}
 /* ---------- Game. P = the pilots (the second only when two fly), S = the trip in progress ---------- */
-const newP=i=>({i,x:0,d:0,h:0,psi:0,bank:0,v:0,vy:0,push:0,mode:'run',run:0,step:0,air:0,cool:0,lift:0,inT:false,th:null,td:0,in:{x:0,y:0},sw:0,cy:0,ch:0,ci:true,pd:0,gapIn:0,softJ:-1,downT:0,lag:0,on:i==0,sea:false,thT:0,tr:0,g:null});
+const newP=i=>({i,x:0,d:0,h:0,psi:0,bank:0,v:0,vy:0,push:0,mode:'ready',step:0,air:0,cool:0,lift:0,inT:false,th:null,td:0,in:{x:0,y:0},sw:0,cy:0,ch:0,ci:true,pd:0,gapIn:0,softJ:-1,downT:0,lag:0,on:i==0,sea:false,thT:0,tr:0,g:null,wa:1,ww:0,fall:0,fails:0,q:1,ctl:0,lt:0,rel:false,tk:false,hold:false,hard:false,lean:0,look:0,ct:-1,cf:null,cd:0,cl:0,say:'',sayT:0});
 const P=[newP(0),newP(1)];
 const S={mode:'menu',daily:false,flock:[],got:new Set(),wild:new Map(),del:new Set(),hello:new Set(),balg:new Set(),thr:new Set(),stops:[],hint:{},mk:{on:0,x:0,y:0},mm:{on:0,x:0,y:0},
  d0:0,stage:0,regn:0,trip:0,far:0,time:0,done:false,earn:0,mailN:0,gaps:0,gapRun:0,lights:0,endT:0,sea:false,letT:0,rec:false,after:0,w:'',room:false,free:true};
@@ -773,15 +773,15 @@ const owned=(k,id)=>!!ITEMS[k][id]&&(ITEMS[k][id].p==0||store.own[k].includes(id
 const lookNow=()=>{const o={};for(const k of KINDS){const id=store.eq[k];o[k]=id&&owned(k,id)?id:LOOK0[k]}return o};
 function dress(i,look){const p=P[i];if(p.g)p.g.free();p.g=makeRig(look);p.g.rig.visible=p.on}
 
-/* Put the pilots on the cliff top at d, ready to run. Valleys widen from here on; a start inside a valley moves on to the next high ground. */
+/* Put the pilots on the cliff top at d, looking out to sea (begin() lays the wings out for the take-off). Valleys widen from here on; a start inside a valley moves on to the next high ground. */
 function place(d){const gk=round((d-250)/GAP);if(gk!=GK0){GK0=gk;thC.clear();stC.clear();resetChunks()}
  for(let i=0;i<60&&gapF(d)<.98;i++)d+=20;
  const psi=Math.atan((Es(d+5)-Es(d-5))/10)-.62;
- P.forEach((p,i)=>{Object.assign(p,{d:d-i*2.5,psi,bank:0,v:0,vy:0,push:0,mode:'run',run:0,step:0,air:0,cool:0,lift:0,inT:false,th:null,ci:true,gapIn:0,softJ:-1,downT:0,lag:0,on:i==0||TWO,sea:false,thT:0});
+ P.forEach((p,i)=>{Object.assign(p,{d:d-i*2.5,psi,bank:0,v:0,vy:0,push:0,mode:'ready',step:0,air:0,cool:0,lift:0,inT:false,th:null,ci:true,gapIn:0,softJ:-1,downT:0,lag:0,on:i==0||TWO,sea:false,thT:0,wa:1,ww:0,fall:0,fails:0,lt:0,sayT:0});
   p.x=E(p.d)+20+i*4;p.h=land(20+i*4,p.d)+pilotH;p.pd=p.d;p.in.x=p.in.y=0;if(p.g)p.g.rig.visible=p.on});
  Object.assign(S,{d0:d,stage:floor(d/STAGE),regn:max(0,floor((d-150)/RLEN)),trip:0,far:d,time:0,done:false,earn:0,mailN:0,gaps:0,gapRun:0,lights:0,endT:0,letT:0,rec:false,w:''});
  S.got.clear();S.del.clear();S.hello.clear();S.balg.clear();S.thr.clear();S.flock.length=0;S.wild.clear();S.stops=stopsNear(d,260,1500).filter(s=>s.d>d+250);
- stream(d-3,d,99)}
+ uncut();stream(d-3,d,99)}
 
 /* on-screen messages */
 let toastT=0,hintT=0,plusT=0,dirty=0,saveT=0,dpr1=0;const touch='ontouchstart'in window;
@@ -811,26 +811,21 @@ function deliver(s,p){S.del.add(s.j);const soft=p.softJ==s.j,n=10+(soft?5:0),L=l
 function wildAt(k){if(!S.wild.has(k)){const d=(k+.5+.35*n1(k*3.3))*110,g=h1(k+.5),Hh=H(d);S.wild.set(k,{k,d,u:-34+52*g,h:max(Hh,40)+18+h1(k*2.7)*48,p:new T.Vector3()})}return S.wild.get(k)}
 
 /* one pilot, one step */
-function stepP(p,dt){const tan=Math.atan((Es(p.d+14)-Es(p.d-6))/20),I=p.in;p.pd=p.d;
- if(p.mode=='run'){p.run+=dt;p.v+=(min(11,7.6+p.run*.3)-p.v)*2.4*dt;p.psi+=I.x*1.7*dt;p.bank+=(I.x*.2-p.bank)*5*dt;
-  let aim=tan-.62,k=1.4;const s=S.stops.find(s=>!S.del.has(s.j)&&hypot(s.x-p.x,s.d-p.d)<75);if(s){aim=atan2(s.x-p.x,s.d-p.d);k=3.2} /* a mailbox nearby: run to it */
-  if(abs(I.x)<.05)p.psi+=wrapA(aim-p.psi)*k*dt;
-  p.x+=sin(p.psi)*p.v*dt;p.d+=cos(p.psi)*p.v*dt;const u=p.x-E(p.d);
-  if(u<.4){p.mode='fly';p.vy=3.4;p.v=max(p.v,10);p.h+=.1;p.air=0;p.gapIn=0;thud(120,.2);if(AC)[0,7,12].forEach((n,i)=>note(392*2**(n/12),AC.currentTime+i*.09,1.2,.05,'sine'))}
-  else{p.h+=(land(u,p.d)+pilotH-p.h)*min(1,14*dt);const o=p.step;p.step+=p.v*dt*.62;if(floor(o*2)!=floor(p.step*2)){thud(75,.07);for(let i=0;i<3;i++)puff(p.x+random()*.4-.2,p.h-pilotH+.03,-p.d+.2,random()-.5,.7,1,.035+random()*.03,.4)}}
- }else if(p.mode=='fly'){p.air+=dt;p.cool-=dt;const u=p.x-Es(p.d);let sx=I.x;
+function stepP(p,dt){const tan=tanAt(p.d),I=p.in;p.pd=p.d;
+ if(p.mode=='fly'){p.air+=dt;p.cool-=dt;const u=p.x-Es(p.d);let sx=I.x;
   if(u<-420)sx=max(sx,.7*sign(wrapA(tan+.5-p.psi)));if(u>330)sx=min(sx,.7*sign(wrapA(tan-.5-p.psi)));
-  p.bank+=(sx*.8-p.bank)*2.6*dt;p.psi+=p.bank*1.12*dt;const df=wrapA(tan-p.psi);if(abs(I.x)<.05&&abs(df)<1.7)p.psi+=df*.3*dt;
-  p.push+=(I.y-p.push)*4*dt;const a=max(0,p.push),b=max(0,-p.push);p.v+=(16+a*9-b*5.5-p.v)*1.3*dt;
-  const L=liftAt(p.x,p.d,p.h),agl=p.h-pilotH-ground(p.x,p.d);p.lift=L;const sink=1.45+a*a*3.2+b*lerp(.5,2.2,clamp(agl/8,0,1))+p.bank*p.bank*1.5; /* braking comes down steeply, then flares near the ground */p.vy+=(L-sink-p.vy)*1.5*dt;if(p.air<1.2)p.vy=max(p.vy,3.2-p.air*3.4);
+  const df=wrapA(tan-p.psi),yng=p.tk?ss(0,4.5,p.air):1,idle=abs(I.x)<.05,auto=p.tk&&idle&&p.air<8?clamp(df*.85,-.55,.55)*ss(.5,2,p.air):0; /* just off the ground: gather speed gently, then turn along the coast */
+  p.bank+=(sx*.8+auto-p.bank)*2.6*dt;p.psi+=p.bank*1.12*dt;if(idle&&!auto&&abs(df)<1.7)p.psi+=df*.3*dt;if(I.y<.2)p.hold=false; /* the finger that ran is still up: not yet a wish to fly faster */
+  p.push+=((p.hold?min(0,I.y):I.y)-p.push)*4*dt;const a=max(0,p.push),b=max(0,-p.push);p.v+=(16+a*9-b*5.5-p.v)*lerp(.34,1.3,yng)*dt;
+  const L=liftAt(p.x,p.d,p.h),agl=p.h-pilotH-ground(p.x,p.d);p.lift=L;const sink=1.45+a*a*3.2+b*lerp(.5,2.2,clamp(agl/8,0,1))+p.bank*p.bank*1.5; /* braking comes down steeply, then flares near the ground */p.vy+=(L-sink-p.vy)*lerp(.4,1.5,yng)*dt;
   p.x+=sin(p.psi)*p.v*dt;p.d+=cos(p.psi)*p.v*dt;p.h+=p.vy*dt;
-  const uu=p.x-E(p.d),gr=ground(p.x,p.d)+pilotH;
+  const uu=p.x-E(p.d),gr=ground(p.x,p.d)+pilotH;if(p.tk&&p.air<3&&uu>-2){p.vy=max(p.vy,.5);if(uu>0&&p.h<gr+.04)p.h=gr+.04}
   if(uu>-FACE-1.2&&uu<=1.5&&p.h<H(p.d)-1+pilotH){p.x=E(p.d)-FACE-1.8;p.psi=tan-.55;p.bank=-.5;p.vy=max(p.vy,1.5);if(p.cool<0){thud(110,.3);for(let i=0;i<8;i++)puff(p.x+1,p.h,-p.d,-2+random(),random()*2,random()*3-1.5,.12+random()*.2,.8);p.cool=1}}
   else if(p.h<=gr){if(uu>0)landed(p,gr);else{p.h=max(gr,0)-(uu<-BEACH?.45:.25);down(p,uu<-BEACH)}}
- }else{p.downT+=dt;p.v*=exp(-3*dt);p.bank*=exp(-3*dt)}}
+ }else if(p.mode=='down'){p.downT+=dt;p.v*=exp(-3*dt);p.bank*=exp(-3*dt)}else onGround(p,dt,I)}
 /* touching down on grass: slow and gentle is a soft landing */
 function landed(p,gr){const soft=p.v<13.5&&p.vy>-2.5,real=p.air>6,near=S.stops.find(s=>!S.del.has(s.j)&&hypot(s.x-p.x,s.d-p.d)<75);
- p.mode='run';p.run=0;p.h=gr;p.gapIn=0;p.bank=0;S.gapRun=0;p.v=soft?min(p.v,8):3;p.softJ=soft&&near&&hypot(near.x-p.x,near.d-p.d)<13.5?near.j:-1;
+ Object.assign(p,{mode:'land',lt:0,hard:!soft,wa:1,ww:0,fall:0,fails:0,tk:false,hold:false});p.h=gr;p.gapIn=0;p.bank=0;S.gapRun=0;p.v=soft?min(p.v,7):3.4;p.softJ=soft&&near&&hypot(near.x-p.x,near.d-p.d)<13.5?near.j:-1;
  thud(soft?70:95,soft?.14:.32);for(let i=0;i<(soft?5:12);i++)puff(p.x,p.h-pilotH,-p.d,random()*2-1,1,random()*2-1,soft?.1:.16,.6);
  if(real&&soft){cnt('soft');qev('soft',1,1)}else if(real&&!TWO)toast('Sert iniş','Yere yakınken yavaşla',2.2);
  hint(near?'box':'grass')}
@@ -838,8 +833,7 @@ function landed(p,gr){const soft=p.v<13.5&&p.vy>-2.5,real=p.air>6,near=S.stops.f
 function down(p,sea){p.mode='down';p.downT=0;p.sea=sea;p.softJ=-1;const wet=sea&&regMix(p.d,[1,0,1,1])>.5;
  for(let i=0;i<44;i++){const a=random()*6.3;puff(p.x+cos(a)*.6,p.h-.6,-p.d+sin(a)*.6,cos(a)*(1+random()*2),wet?2+random()*5:random()*1.6,sin(a)*(1+random()*2),(wet?.03:.05)+random()**2*.13,.7+random()*.6,'#ffffff',wet?9:1)}thud(wet?160:80,.3);
  const o=P[1-p.i];if(!S.room&&!(TWO&&o.on&&o.mode!='down'))finish(sea)}
-function rescue(p,o){const s=p.i?1:-1;Object.assign(p,{d:o.d-3,psi:o.psi,bank:0,v:o.v,vy:max(0,o.vy),push:0,mode:o.mode,air:3,run:0,lag:0,downT:0,gapIn:0,ci:true});p.x=o.x+cos(o.psi)*7*s;
- if(o.mode=='run'){p.x=max(p.x,E(p.d)+5);p.h=land(p.x-E(p.d),p.d)+pilotH}else p.h=o.h+1.5;p.pd=p.d;
+function rescue(p,o){const s=p.i?1:-1;if(onGrass(o))toLaunch(p,o.d-8);else{Object.assign(p,{d:o.d-3,psi:o.psi,bank:0,v:o.v,vy:max(0,o.vy),push:0,mode:'fly',air:6,lag:0,downT:0,gapIn:0,ci:true,wa:1,fall:0,tk:false,hold:false});p.x=o.x+cos(o.psi)*7*s;p.h=o.h+1.5;p.pd=p.d}
  for(let i=0;i<14;i++)puff(p.x+random()*2-1,p.h+random()*2-1,-p.d+random()*2-1,random()*2-1,random()*2,random()*2-1,.15+random()*.15,.8);toast((p.i+1)+'. oyuncu geri geldi','',1.8)}
 
 /* everything the trip keeps track of */
@@ -877,15 +871,16 @@ function stepGame(dt){const t=U.uT.value,L=lead();S.time+=dt;
 
 /* flight read-outs; with two pilots only the shared line and a small one each */
 function hud(){const p=P[0],fl=p.mode=='fly',alt=max(0,p.h-pilotH),pc=v=>clamp(v/260*100,3,97)+'%';$('dist').textContent=fmt(S.trip);
- if(TWO){for(const q of P){const e=$('p'+q.i+'s'),v=views[q.i],s=q.mode=='down'?'…':q.lag>0?'Arkadaşına yetiş!':round(max(0,q.h-pilotH))+' m'+(q.mode!='fly'?'':q.vy>.35?' ↑':q.vy<-.35?' ↓':'');if(e.textContent!=s)e.textContent=s;e.style.left=v.x+14+'px';e.style.bottom=v.y+12+'px'}return}
+ if(TWO){for(const q of P){const e=$('p'+q.i+'s'),v=views[q.i],s=q.mode=='down'?'…':q.lag>0?'Arkadaşına yetiş!':onGrass(q)?(q.sayT>0?q.say:groundTip(q)||'…'):round(max(0,q.h-pilotH))+' m'+(q.vy>.35?' ↑':q.vy<-.35?' ↓':'');if(e.textContent!=s)e.textContent=s;e.style.left=v.x+14+'px';e.style.bottom=v.y+12+'px'}return}
  $('altv').textContent=round(alt)+' m';$('me').style.bottom=pc(alt);$('fill').style.height=pc(H(p.d));$('fill').firstChild.style.opacity=abs(alt-H(p.d))<24?0:1;
- const w=!fl?'Koşuyorsun':p.vy>.35?(p.inT?'Sıcak hava kaldırıyor':'Yükseliyorsun'):p.vy<-.35?'Alçalıyorsun':'Dengedesin';if(w!=S.w){$('stt').textContent=S.w=w;$('st').className='o '+(!fl?'':p.vy>.35?'up':p.vy<-.35?'down':'')}
+ const w=!fl?GST[p.mode]||'':p.vy>.35?(p.inT?'Sıcak hava kaldırıyor':'Yükseliyorsun'):p.vy<-.35?'Alçalıyorsun':'Dengedesin';if(w!=S.w){$('stt').textContent=S.w=w;$('st').className='o '+(!fl?'':p.vy>.35?'up':p.vy<-.35?'down':'')}
  $('arr').style.transform=`rotate(${!fl?90:clamp(90-p.vy*45,0,180)}deg)`;
- const th=p.th;if(fl&&p.air>3&&th&&p.td<420&&p.h<200)pin($('mark'),S.mk,Es(th.d)+th.u,p.h+(p.inT?0:9),-th.d,p.inT?(abs(p.bank)>.4?'Böyle dön, yükseliyorsun':'Bir yana sürükle ve tut'):`Sıcak hava · ${round(p.td/10)*10} m`,p.inT,p.inT?.3:.24,.44);else unpin($('mark'),S.mk);
+ const th=p.th,tip=fl||toastT>0&&S.letT>0?'':groundTip(p);$('mark').classList.toggle('go',p.mode=='lift'&&p.wa>.6);
+ if(tip)pin($('mark'),S.mk,p.x,p.h,-p.d,tip,true,S.letT>0?.4:.23,.9);else if(fl&&p.air>3&&th&&p.td<420&&p.h<200)pin($('mark'),S.mk,Es(th.d)+th.u,p.h+(p.inT?0:9),-th.d,p.inT?(abs(p.bank)>.4?'Böyle dön, yükseliyorsun':'Bir yana sürükle ve tut'):`Sıcak hava · ${round(p.td/10)*10} m`,p.inT,p.inT?.3:.24,.44);else unpin($('mark'),S.mk);
  const s=S.stops.find(s=>!S.del.has(s.j)&&s.d>p.d-90),sd=s?hypot(s.x-p.x,s.d-p.d):0;
  if(s&&sd<900&&(fl?p.air>3:sd<90))pin($('mailm'),S.mm,s.x,s.y+(fl?10:4),-s.d,!fl?'Posta kutusu':sd<70?'Buraya in':`Mektup · ${round(sd/10)*10} m`,false,.47,.72);else unpin($('mailm'),S.mm)}
 function timers(dt){if(toastT>0&&(toastT-=dt)<=0)$('toast').className='o hide';if(hintT>0&&((hintT-=dt)<=0||S.mode!='play')){$('hint').className='hide';hintT=0}
- if(plusT>0&&(plusT-=dt)<=0)$('plus').className='o hide';if(S.letT>0&&((S.letT-=dt)<=0||S.mode!='play')){$('letter').className='hide';S.letT=0}
+ if(plusT>0&&(plusT-=dt)<=0)$('plus').className='o hide';for(const p of P){cutStep(p,dt);p.sayT-=dt}if(S.letT>0&&((S.letT-=dt)<=0||S.mode!='play')){$('letter').className='hide';S.letT=0}
  if(dirty&&(saveT+=dt)>30){saveT=0;dirty=0;save()}}
 
 /* the trip ends when the last pilot is down */
@@ -896,7 +891,7 @@ function finish(sea){if(S.mode!='play')return;S.mode='end';S.endT=0;S.sea=sea;pa
  else{store.last=max(0,lead().d);if(!TWO&&m>=50)labScore(round(m),{mektup:S.mailN,marti:S.flock.length,pul:S.earn,bolge:REGS[regI(lead().d)].n,sure:round(S.time)});
   labNote((TWO?'İki kişilik · ':'Yolculuk sonu · ')+fmt(m)+' · '+S.mailN+' mektup · +'+S.earn+' pul')}
  dirty=0;save();endCard(sea,rec);setTimeout(()=>{if(S.mode=='end'){$('end').className='';$('hud').className='hide';$('wallet').className='';$('wpul').textContent=pul();$('p0s').className=$('p1s').className='ps o hide'}},1500)}
-function begin(){audio();hintT=0;$('hint').className='hide';$('toast').className='o hide';toastT=0;S.mode='play';
+function begin(){P.forEach(p=>{if(p.on)toLaunch(p,p.d-p.i*6)});audio();hintT=0;$('hint').className='hide';$('toast').className='o hide';toastT=0;S.mode='play';
  $('menu').className='hide';$('end').className='hide';$('wallet').className='hide';$('hud').className=TWO?'duo':'';$('tag').className=S.daily?'':'hide';
  $('hpul').textContent=0;$('hmail').textContent=0;$('gulls').textContent=0;$('p0s').className=$('p1s').className=TWO?'ps o':'ps o hide';
  if(TWO)toast(VW>=VH?'Sol yarı 1. oyuncu, sağ yarı 2. oyuncu':'Alt yarı 1. oyuncu, üst yarı 2. oyuncu','Herkes kendi yarısında sürükler',4.5);
@@ -906,28 +901,81 @@ const dayK=()=>floor((Date.now()+108e5)/864e5),dayStart=k=>new Date(k*864e5-108e
 const startD=()=>{const f=store.from;if(f=='last'&&store.last>400)return store.last;const r=min(+f||0,min(store.reg,3));return r?r*RLEN+200:0};
 function startRun(kind,o){S.daily=kind=='daily';S.room=kind=='room';S.free=!S.daily&&!S.room;const two=kind=='two';if(two!=TWO){TWO=two;if(two){dpr1=dpr;dpr=min(dpr,1.5)}size()}
  if(S.daily){const k=dayK(),w=dayW(k);if(store.day.k!=k)store.day={k,best:0,ms:0};const st=store.st;if(st.k!=k){st.n=st.k==k-1?(st.n||0)+1:1;st.k=k}setWorld(w.seed,w.r0,w.d0);GK0=-9;place(0)}
- else if(S.room){setWorld(20000+o.seed,o.r0,o.d0);GK0=-9;place(40);const p=P[0],d=40-o.slot*3;p.d=p.pd=d;p.x=E(d)+20;p.h=land(20,d)+pilotH} /* a room: everyone lines up along the same cliff */
+ else if(S.room){setWorld(20000+o.seed,o.r0,o.d0);GK0=-9;place(80);P[0].d=80-o.slot*8} /* a room: everyone lines up along the same cliff */
  else{if(SEED||REG0||DAY0){setWorld(0,0,0);GK0=-9}place(startD())}
- if(!S.room&&(store.g|0)<2){S.after=1;guide()}else begin()} /* the guide opens once before the first flight (not in a room: the others are already flying) */
+ if(!S.room&&(store.g|0)<3){S.after=1;guide()}else begin()} /* the guide opens once before the first flight (not in a room: the others are already flying) */
 /* in a room nobody is out: a pilot who comes down is carried back to the last high cliff top behind them. The stretch flown again does not count twice */
-function putBack(p){let d=p.d;for(let i=0;i<80&&gapF(d)<.98;i++)d-=20;d=max(d,S.d0-21);Object.assign(p,{d,pd:d,psi:Math.atan((Es(d+5)-Es(d-5))/10)-.62,bank:0,v:0,vy:0,push:0,mode:'run',run:0,air:0,downT:0,gapIn:0,softJ:-1,sea:false,ci:true});
- p.x=E(d)+20;p.h=land(20,d)+pilotH;for(let i=0;i<12;i++)puff(p.x+random()*2-1,p.h+random()*2-1,-p.d+random()*2-1,random()*2-1,random()*2,random()*2-1,.15+random()*.15,.8);toast('Tepeye çıktın','Koş, yeniden atla',2)}
+function putBack(p){toLaunch(p,max(p.d,S.d0-60));for(let i=0;i<12;i++)puff(p.x+random()*2-1,p.h+random()*2-1,-p.d+random()*2-1,random()*2-1,random()*2,random()*2-1,.15+random()*.15,.8);toast('Tepeye çıktın','Kanadını kaldır, yeniden kalk',2)}
+/* ---------- On the ground. The take-off as pilots do it: face the wind, pull the wing up off the grass, stop it overhead,
+   then a few strides until it carries you. Nobody runs about: after a landing the walk to the mailbox or back to the edge is skipped.
+   A pilot on the ground is 'ready' (wing laid out behind), 'lift' (wing coming up), 'ctl' (held overhead), 'run' (the strides),
+   'land' (just touched down) or 'box' (at a mailbox). wa is the wing's angle: 0 on the grass behind, 1 overhead, above 1 it tips over the front. ---------- */
+const LU=12,LPSI=1.15,LOFF=5.4,tanAt=d=>Math.atan((Es(d+14)-Es(d-6))/20),onGrass=p=>p.mode!='fly'&&p.mode!='down';
+const tell=(p,a,b='')=>{if(TWO){p.say=a;p.sayT=1.8}else toast(a,b,b?2.4:1.5)};
+/* the take-off place: a few strides from the edge, facing the sea wind. From low ground it goes back to the last high cliff top */
+function toLaunch(p,d){for(let i=0;i<80&&gapF(d)<.98;i++)d-=20;
+ Object.assign(p,{d,pd:d,psi:tanAt(d)-LPSI,bank:0,v:0,vy:0,push:0,mode:'ready',step:0,air:0,cool:0,lift:0,inT:false,th:null,gapIn:0,softJ:-1,downT:0,lag:0,sea:false,thT:0,wa:0,ww:0,fall:0,ctl:0,lt:0,rel:false,tk:false,hold:false,ci:true});
+ p.x=E(d)+LU;p.h=land(LU,d)+pilotH}
+/* landed near a mailbox: stand beside it, facing it */
+function toBox(p,s){const d=s.d-1.7,x=s.x-1.7;Object.assign(p,{d,pd:d,x,psi:atan2(s.x+.6-x,s.d+.9-d),h:ground(x,d)+pilotH,v:0,vy:0,bank:0,push:0,mode:'box',lt:0,wa:0,ww:0,fall:0,ci:true})}
+/* a short dip to paper over this pilot's view hides the walk */
+function cut(p,fn){if(p.cf)return;p.cf=fn;p.ct=0;const v=views[TWO?p.i:0];$('cut'+p.i).style.cssText=`left:${v.x}px;bottom:${v.y}px;width:${v.w}px;height:${v.h}px;opacity:0`}
+function cutStep(p,dt){if(p.ct<0)return;p.ct+=dt;if(p.cf&&p.ct>.22){const f=p.cf;p.cf=null;f()}$('cut'+p.i).style.opacity=p.cf?p.ct/.22:clamp(1-(p.ct-.3)/.28,0,1);if(p.ct>.6)p.ct=-1}
+const uncut=()=>{for(const p of P){p.cf=null;p.ct=-1;$('cut'+p.i).style.opacity=0}};
+
+const catchWing=p=>{p.q=abs(p.wa-1);p.mode='ctl';p.ctl=0;p.fails=0;p.rel=false;thud(58,.24);if(AC)note(196,AC.currentTime,.5,.04,'sine')};
+function takeOff(p){Object.assign(p,{mode:'fly',air:0,vy:.55,gapIn:0,lt:0,tk:true,hold:true,fall:0,wa:1,ww:0});cnt('kalk');dirty=1;
+ thud(110,.14);if(AC)[0,7,12].forEach((n,i)=>note(392*2**(n/12),AC.currentTime+i*.09,1.2,.05,'sine'));if(p.q<.13)tell(p,'Temiz kalkış!')}
+function onGround(p,dt,I){const up=max(0,I.y),br=max(0,-I.y),m=p.mode;let go=0,rate=4;p.lt+=dt;if(up<.2)p.rel=true; /* go: the speed the legs are after */
+ if(m=='ready'){if(up>.3&&p.lt>.3){p.mode='lift';p.lt=0;p.ww=0;p.fall=0;for(let i=0;i<9;i++)puff(p.x-sin(p.psi)*3.4+random()*4-2,p.h-pilotH+.1,-p.d+cos(p.psi)*3.4+random()*4-2,random()-.5,.8,random()-.5,.06+random()*.06,.6)}}
+ else if(m=='lift'){
+  if(p.fall>0){p.ww+=(1.7-p.ww)*3*dt;p.wa-=p.ww*dt;if(p.wa<=0){p.wa=p.ww=p.fall=0;p.mode='ready';p.lt=0;thud(70,.14);if(p.x-E(p.d)<LU-3)cut(p,()=>toLaunch(p,p.d))}} /* back onto the grass */
+  else if(p.fall<0){p.ww+=(1.9-p.ww)*3*dt;p.wa=min(2,p.wa+p.ww*dt);if(p.lt>1.5)cut(p,()=>toLaunch(p,p.d))} /* over the front: lay it out again */
+  else if(up>.25){go=1.15;p.ww+=(.76*min(1,up*1.5)-p.ww)*5*dt;p.wa+=p.ww*dt;
+   if(p.wa>=1&&p.fails>1)catchWing(p); /* missed twice in a row: this time it stops by itself */
+   else if(p.wa>1.32){p.fall=-1;p.lt=0;p.fails++;tell(p,'Kanat öne geçti','Tepene gelince bırak, dursun')}}
+  else if(p.wa>.6)catchWing(p);
+  else{p.fall=1;p.ww=0;if(p.wa>.16){p.fails++;tell(p,'Kanat geri düştü','Tepene gelene kadar çek')}}}
+ else if(m=='ctl'){p.ctl+=dt;p.ww+=(-(p.wa-1)*30-p.ww*7)*dt;p.wa+=p.ww*dt;if(up>.3&&(p.rel||p.ctl>.8)){p.mode='run';p.lt=0}}
+ else if(m=='run'){rate=up>.2?1.05:2.4;go=up>.2?6.7*min(1,up*1.5):0;p.wa+=(1-p.wa)*5*dt;p.psi+=I.x*.5*dt;
+  if(br>.5){p.mode='lift';p.fall=1;p.ww=0;p.lt=0;tell(p,'Kalkıştan vazgeçtin','Emin değilsen durmak en doğrusu')}
+  else if(!go&&p.v<.5){p.mode='ctl';p.ctl=.5;p.rel=true;p.ww=0}}
+ else if(m=='land'){rate=p.hard?3.6:1.7;if(p.lt>.3)p.wa=max(0,p.wa-dt*.85);
+  if(p.lt>1.9){const s=S.stops.find(s=>!S.del.has(s.j)&&hypot(s.x-p.x,s.d-p.d)<75);cut(p,s?()=>toBox(p,s):()=>toLaunch(p,p.d))}}
+ else if(p.lt>2.2)cut(p,()=>toLaunch(p,p.d+2));
+ p.v+=(go-p.v)*rate*dt;if(!go&&p.v<.06)p.v=0;p.x+=sin(p.psi)*p.v*dt;p.d+=cos(p.psi)*p.v*dt;
+ let u=p.x-E(p.d);if(u<.6&&p.mode!='run'){p.x=E(p.d)+.6;u=.6}p.h+=(land(max(u,0),p.d)+pilotH-p.h)*min(1,14*dt);
+ const wl=p.mode=='run'?min(1,p.v/LOFF)**2:0,o=p.step;p.step+=p.v*dt*lerp(.62,.4,wl); /* strides grow longer and lighter as the wing takes the weight */
+ if(floor(o*2)!=floor(p.step*2)&&p.v>.4){thud(75,.07*(1-wl*.7));for(let i=0;i<3;i++)puff(p.x+random()*.4-.2,p.h-pilotH+.03,-p.d+.2,random()-.5,.7*(1-wl*.5),1,.035+random()*.03,.4)}
+ if(p.mode=='run'&&(p.v>=LOFF||u<1))takeOff(p)}
+/* what to do next, written over the pilot: in full for the first take-offs, a word or two after that */
+const GST={ready:'Kalkışa hazır',lift:'Kanat kalkıyor',ctl:'Kanat tepende',run:'Koşuyorsun',land:'Yere indin',box:'Posta kutusu'};
+function groundTip(p){const n=TWO||(store.cnt.kalk||0)>4,m=p.mode,k=touch?'Yukarı sürükle':'Yukarı oka bas';if(p.fall||p.cf||p.ct>=0&&p.ct<.3)return'';
+ return m=='ready'?(n?'Kanadı kaldır ↑':`Rüzgâr karşıdan, 18 km/s\n${k} ve tut:\nkanadı kaldır`):m=='lift'?(p.wa>.6?'Şimdi bırak!':'Çek…'):m=='ctl'?(n?'Koş ↑':`Kanat tepende!\n${k}, koş`):m=='run'&&!n?'Koş! Kanat seni taşıyacak':''}
 /* ---------- Drawing one frame: pilot poses, cameras, and everything alive in the sky ---------- */
 const A=(x,y,z)=>new T.Vector3(x,y,z),knee=A(),FW=A(0,0,-1),mm=new T.Matrix4(),qq=new T.Quaternion(),eu=new T.Euler(0,0,0,'YXZ'),sc=A();
-function pose(p,dt,t){const g=p.g,run=p.mode=='run',moving=S.mode=='play'&&run,amt=moving?min(1,p.v/5):0,ph=p.step*PI*2,end=p.mode=='down',fly=p.mode=='fly';
- g.rig.position.set(p.x,p.h,-p.d);g.rig.rotation.set(0,-p.psi,0,'YXZ');
- p.sw+=((-p.bank*.95)-p.sw)*4*dt;const bob=sin(t*1.7+p.i*2)*.025;
- g.canopy.rotation.set(p.push*-.1+(run?.12-.05*amt:0)+sin(t*1.1+p.i)*.015+(end?-min(1.25,p.downT*.9):0),0,p.sw*.72+sin(t*.9)*.02+(end?p.downT*.05:0));
- g.body.rotation.set((run?-.22*amt:.06+p.push*-.16)+bob*.4,0,p.sw*.42);g.body.position.y=run?abs(sin(ph))*.07*amt:bob;
- g.head.rotation.set(run?.12*amt:-.03,p.bank*-.55+sin(t*.5)*.06*(run&&!amt?3:1),p.bank*-.1);g.upper.rotation.y=sin(ph)*.12*amt;if(g.spin)g.spin.rotation.y=t*(fly?24:8);
- for(const a of g.arms){const pull=clamp(a.s*p.bank*.42+max(0,-p.push)*.3,-.1,.34);const sh=A(a.s*.235,.44,0),h=moving?A(a.s*.52,.5-.05*sin(ph)*a.s,.1+.05*a.s*sin(ph)):A(a.s*(.45+pull*.2),.78-pull*.95+bob,-.02+pull*.15);if(fly&&p.air<1){const k=ss(0,1,p.air);h.lerp(A(a.s*.56,.45,.05),1-k)}ik(sh,h,.3,.3,A(a.s*.9,-.8,.25),knee);span(a.u,sh,knee);span(a.f,h,knee);a.h.position.copy(h).y+=.03;a.h.rotation.z=a.s*.2}
- for(const l of g.legs){const hp=A(l.s*.12,-.2,0);let f;if(run){const q=ph+(l.s>0?PI:0);f=A(l.s*.12,-.86+max(0,cos(q))*.36*amt,-sin(q)*.42*amt+.12*amt*max(0,cos(q)))}else if(end)f=A(l.s*.16,-.45,-.55);else{const k=ss(0,1.1,p.air),wv=sin(t*1.9+l.s*.9)*.05;f=A(l.s*(.11),lerp(-.62,-.74,k),lerp(l.s>0?.55:.2,-.12+wv,k)+p.v*.004)}ik(hp,f,.36,.36,run?FW:A(l.s*.1,.3,-1),knee);span(l.t,hp,knee);span(l.c,f,knee);l.b.position.copy(f);l.b.rotation.x=run?-(f.y+.86)*1.7*amt:end?.8:.28+sin(t*1.9+l.s)*.08}
+/* hands on the ground: [out, up, back] for the right hand; mirrored for the left */
+const GP={ready:[.4,.56,.2],lift:[.44,.86,.05],ctl:[.45,.78,0],run:[.46,.82,.09],land:[.42,.34,0],box:[.38,.12,-.06]};
+function pose(p,dt,t){const g=p.g,m=p.mode,menu=S.mode=='menu',fly=m=='fly',end=m=='down',gr=!fly&&!end,amt=gr&&!menu?min(1,p.v/3.4):0,ph=p.step*PI*2,run=m=='run',
+  wa=menu||!gr?1:p.wa,wl=run?min(1,p.v/LOFF)**2:0,back=wa<1?(1-wa)*2.1:(1-wa)*1.9,over=clamp(wa,0,1),cr=m=='land'&&!menu?.15*exp(-p.lt*4):0; /* back: how far the wing leans behind; wl: the weight it carries; cr: knees giving way on landing */
+ g.rig.position.set(p.x,p.h+wl*.1,-p.d);g.rig.rotation.set(0,-p.psi,0,'YXZ');
+ p.sw+=((-p.bank*.95)-p.sw)*4*dt;const bob=sin(t*1.7+p.i*2)*.025,ez=min(1,dt*9);
+ p.lean=lerp(p.lean||0,menu?0:!gr?.06+p.push*-.16:m=='lift'&&!p.fall?-.36*clamp(p.ww*1.6,0,1):run?-.22-.16*wl:m=='land'?.16*exp(-p.lt*3):0,ez);p.look=lerp(p.look||0,!gr?-.03:m=='ctl'&&!menu&&p.ctl<.9?.5:.12*amt,ez);
+ g.canopy.rotation.set(p.push*-.1+(gr?(.12-.06*amt)*over+back:0)+sin(t*1.1+p.i)*.015+(end?-min(1.25,p.downT*.9):0),0,(p.sw*.72+sin(t*.9)*.02)*over+(end?p.downT*.05:0));
+ g.canopy.position.set(0,.4*(1-cos(back)),-.4*sin(back)); /* it swings about the risers, not the hips */
+ g.body.rotation.set(p.lean+bob*.4,0,p.sw*.42);g.body.position.y=(gr?abs(sin(ph))*.07*amt*(1-wl*.6):bob)-cr;
+ g.head.rotation.set(p.look,p.bank*-.55+sin(t*.5)*.06*(gr&&!amt?3:1),p.bank*-.1);g.upper.rotation.y=sin(ph)*.12*amt;if(g.spin)g.spin.rotation.y=t*(fly?24:8);
+ for(const a of g.arms){const pull=clamp(a.s*p.bank*.42+max(0,-p.push)*.3,-.1,.34),sh=A(a.s*.235,.44,0),h=A(a.s*(.45+pull*.2),.78-pull*.95+bob,-.02+pull*.15);
+  if(gr&&!menu){const q=GP[m]||GP.ctl;h.set(a.s*q[0],q[1]+sin(ph)*.04*a.s*amt,q[2]);if(m=='lift')h.lerp(A(a.s*GP.ready[0],GP.ready[1],GP.ready[2]),1-over);if(m=='box'&&a.s>0)h.set(.28,.3,-.44)}
+  if(!a.c)a.c=h.clone();a.c.lerp(h,min(1,dt*10));h.copy(a.c);ik(sh,h,.3,.3,A(a.s*.9,-.8,.25),knee);span(a.u,sh,knee);span(a.f,h,knee);a.h.position.copy(h).y+=.03;a.h.rotation.z=a.s*.2}
+ for(const l of g.legs){const hp=A(l.s*.12,-.2,0);let f;if(gr){const q=ph+(l.s>0?PI:0);f=A(l.s*.12,-.86+cr+max(0,cos(q))*.36*amt,-sin(q)*(.42+.16*wl)*amt+.12*amt*max(0,cos(q))+(menu||run?0:l.s*.09*(1-amt)))}else if(end)f=A(l.s*.16,-.45,-.55);else{const k=ss(0,1.4,p.air),wv=sin(t*1.9+l.s*.9)*.05;f=A(l.s*(.11),lerp(-.84,-.74,k),lerp(l.s>0?.34:-.26,-.12+wv,k)+p.v*.004)}ik(hp,f,.36,.36,gr?FW:A(l.s*.1,.3,-1),knee);span(l.t,hp,knee);span(l.c,f,knee);l.b.position.copy(f);l.b.rotation.x=gr?-(f.y+.86-cr)*1.7*amt:end?.8:.28+sin(t*1.9+l.s)*.08}
  g.rig.updateMatrixWorld(true)}
-/* behind the pilot in flight; a little to one side on the menu; circling in the shop */
-function camera(p,dt,t){const cam=cams[p.i],v=views[TWO?p.i:0],por=v.h>v.w,run=p.mode=='run',menu=S.mode=='menu',shop=menu&&shopOpen;
- const want=p.psi+(shop?.5+sin(t*.35)*.9:menu?.38+sin(t*.2)*.06:0);if(p.ci){p.cy=want;p.ch=p.h}p.cy+=wrapA(want-p.cy)*min(1,dt*(shop?5:run?2.2:2.9));p.ch=lerp(p.ch,p.h,min(1,dt*9));
- const D=shop?14:(por?5.7:5.6)+p.push*.5,f=A(sin(p.cy),0,-cos(p.cy)),q=A(p.x,p.ch,-p.d).addScaledVector(f,-D);q.y+=shop?2.2:p.mode=='down'?1.9:run?1.35:1.75;q.y=max(q.y,ground(q.x,-q.z)+.8);cam.position.copy(q);
- const tg=A(p.x,p.ch+(por?1.2:1.35),-p.d).addScaledVector(f,shop?0:3.2);tg.y+=shop?.5:(run?0:-.35)+(por?0:.35);cam.up.set(0,1,0);cam.lookAt(tg);cam.rotateZ(-p.bank*.16);
+/* behind the pilot in flight; from the side for the take-off, to see the wing come up; a little to one side on the menu; circling in the shop */
+function camera(p,dt,t){const cam=cams[p.i],v=views[TWO?p.i:0],por=v.h>v.w,menu=S.mode=='menu',shop=menu&&shopOpen,m=p.mode,gr=!menu&&onGrass(p),side=gr&&(m=='ready'||m=='lift'||m=='ctl'),low=menu||gr;
+ const want=p.psi+(shop?.5+sin(t*.35)*.9:menu?.38+sin(t*.2)*.06:side?.78:m=='run'?.5:m=='box'?.8:gr?.3:0),xd=side?2.6:m=='run'?1.6:gr?1.3:0;if(p.ci){p.cy=want;p.ch=p.h;p.cd=menu?0:xd;p.cl=side?1:0}
+ p.cy+=wrapA(want-p.cy)*min(1,dt*(shop?5:low?2.2:p.tk&&p.air<3?1.5:2.9));p.ch=lerp(p.ch,p.h,min(1,dt*9));p.cd+=((menu?0:xd)-p.cd)*min(1,dt*1.8);p.cl+=((side?1:0)-p.cl)*min(1,dt*2);
+ const D=shop?14:(por?5.7:5.6)+p.push*.5+p.cd,f=A(sin(p.cy),0,-cos(p.cy)),q=A(p.x,p.ch,-p.d).addScaledVector(f,-D);q.y+=shop?2.2:m=='down'?1.9:low?1.35:1.75;q.y=max(q.y,ground(q.x,-q.z)+.8);cam.position.copy(q);
+ const tg=A(p.x,p.ch+(por?1.2:1.35),-p.d).addScaledVector(f,shop?0:3.2-2.4*p.cl),w=p.cl*1.2*(1-clamp(p.wa,0,1));tg.x-=sin(p.psi)*w;tg.z+=cos(p.psi)*w;tg.y+=shop?.5:(low?0:-.35)+(por?0:.35)+p.cl*.3;cam.up.set(0,1,0);cam.lookAt(tg);cam.rotateZ(-p.bank*.16);
  const fv=shop?52:(por?67:59)+clamp((p.v-14)*.55,0,7);cam.fov+=(fv-cam.fov)*min(1,dt*(menu?8:3));
  if(menu)por?cam.setViewOffset(v.w,v.h,0,v.h*(shop?.29:.26),v.w,v.h):cam.setViewOffset(v.w,v.h,v.w*(shop?.25:.2),0,v.w,v.h);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();
  cam.updateProjectionMatrix();p.ci=false}
@@ -962,7 +1010,7 @@ function life(dt,t){const L=lead(),play=S.mode=='play',ts=thAhead(L.d);let n=0;c
 const ICON=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`,PC=n=>`<span class="pc">${ICON('pul')}${n}</span>`;
 const questsHTML=()=>store.q.map(x=>{const q=QD[x.id];return`<div><span>${esc(q.tx(x.t))}</span>${PC('+'+q.rw(x.t))}<i><u style="width:${clamp(x.n/x.t*100,0,100).toFixed(0)}%"></u></i></div>`}).join('');
 const froms=()=>{const o=[];for(let r=0;r<=min(store.reg,3);r++)o.push({k:''+r,n:REGS[r].n});if(store.last>400)o.push({k:'last',n:'Kaldığın yer · '+fmt(store.last)});return o};
-function menuRefresh(){$('wpul').textContent=pul();$('best').textContent=store.best?`En uzun yolculuğun ${fmt(store.best)}`:'Koş, atla, rüzgâra bırak.';$('quests').innerHTML=questsHTML();
+function menuRefresh(){$('wpul').textContent=pul();$('best').textContent=store.best?`En uzun yolculuğun ${fmt(store.best)}`:'Kanadını kaldır, kendini rüzgâra bırak.';$('quests').innerHTML=questsHTML();
  const fs=froms(),f=fs.find(x=>x.k==store.from)||fs[0];$('from').className=fs.length>1?'o':'o hide';$('from').textContent='Başlangıç: '+f.n+' ›';
  const nr=store.mail-store.read;$('bmail').innerHTML='Mektuplar'+(nr>0?`<span class="dot">${nr}</span>`:'');
  $('bdaily').innerHTML='Günün rotası'+(store.day.k==dayK()&&store.day.f?'':'<span class="dot">!</span>')}
@@ -976,8 +1024,9 @@ function endCard(sea,rec){$('eh').textContent=S.done?'Rotayı bitirdin!':S.daily
 
 /* panels over the game: the guide pauses a flight, the others open from the menu or the end card */
 function openPanel(html,cls=''){$('pcard').className='card '+cls;$('pcard').innerHTML=html;$('panel').className='scroll';$('panel').scrollTop=0;panelOn=true}
-function closePanel(){$('panel').className='hide scroll';panelOn=false;paused=false;if(S.after){S.after=0;store.g=2;save();begin()}}
+function closePanel(){$('panel').className='hide scroll';panelOn=false;paused=false;if(S.after){S.after=0;store.g=3;save();begin()}}
 const GUIDE=`<h2>Nasıl uçulur?</h2>
+<section><svg viewBox="0 0 112 92"><path fill="#7fb8dd" d="M0 0h112v92H0z"/><path fill="#2f7f92" d="M92 74h20v18H92z"/><path fill="#8c9a3e" stroke="#1d2a3a" stroke-width="2.5" d="M-3 74h95v22H-3z"/><path d="M8 72q3-15 16-17" fill="none" stroke="#1d2a3a" stroke-width="9" stroke-linecap="round"/><path d="M8 72q3-15 16-17" fill="none" stroke="#e0563a" stroke-width="5" stroke-linecap="round" opacity=".75"/><path d="M36 21q18-14 36 0" fill="none" stroke="#1d2a3a" stroke-width="9" stroke-linecap="round"/><path d="M36 21q18-14 36 0" fill="none" stroke="#e0563a" stroke-width="5" stroke-linecap="round"/><path d="M38 24l14 24M70 24L56 48" stroke="#1d2a3a" stroke-width="1.6"/><circle cx="54" cy="47" r="5" fill="#f6ecd9" stroke="#1d2a3a" stroke-width="2.5"/><path d="M54 52v11m0 0-6 10m6-10 7 9m-7-18-7-6m7 6 7-6" fill="none" stroke="#1d2a3a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 46q2-18 16-24m-8 0 9-1 1 9" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 63h16m-6-6 6 6-6 6" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><p><b>Kalkış</b>Yukarı sürükle ve tut: kanat kalksın. Tam tepene gelince bırak. Sonra yine yukarı: birkaç adım koş, kanat seni kaldırır.</p></section>
 <section><svg viewBox="0 0 112 92"><path fill="#7fb8dd" d="M0 0h112v92H0z"/><path fill="#2f7f92" d="M0 78h60v14H0z"/><path fill="#f6ecd9" stroke="#1d2a3a" stroke-width="2.5" d="M66 94V40h50v54z"/><path fill="#8c9a3e" stroke="#1d2a3a" stroke-width="2.5" d="M63 34h52v9H63z"/><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M8 68h24q18 0 18-22V34"/><path d="M8 54h12q14 0 14-18v-8"/><path d="m43 40 7-8 7 8M27 34l7-8 7 8"/></g><path d="M34 18q14-15 30 0" fill="none" stroke="#1d2a3a" stroke-width="9" stroke-linecap="round"/><path d="M34 18q14-15 30 0" fill="none" stroke="#e0563a" stroke-width="5" stroke-linecap="round"/></svg><p><b>Falez rüzgârı</b>Rüzgâr falezin önünde yukarı çıkar. Kenara yakın uçtukça yükselirsin.</p></section>
 <section><svg viewBox="0 0 112 92"><path fill="#7fb8dd" d="M0 0h112v92H0z"/><path fill="#8c9a3e" d="M0 78h112v14H0z"/><path fill="#ffd36b" opacity=".55" d="M34 0h44v80H34z"/><g fill="none" stroke="#fff3c4" stroke-width="4" stroke-linecap="round"><path d="M34 70q22 14 44 0"/><path d="M34 22q22 14 44 0"/></g><path d="M56 62c-22 0-22-16 0-16s26 14 26-14" fill="none" stroke="#1d2a3a" stroke-width="3.5" stroke-dasharray="6 5"/><path d="m75 38 7-8 7 8" fill="none" stroke="#1d2a3a" stroke-width="3.5"/><path d="M76 20q10-12 22 0" fill="none" stroke="#1d2a3a" stroke-width="9" stroke-linecap="round"/><path d="M76 20q10-12 22 0" fill="none" stroke="#e0563a" stroke-width="5" stroke-linecap="round"/></svg><p><b>Sıcak hava</b>Sarı sütunun içine gir. Parmağını bir yana sürükle ve öyle tut: daire çizerek yükselirsin.</p></section>
 <section><svg viewBox="0 0 112 92"><path fill="#7fb8dd" d="M0 0h112v92H0z"/><path fill="#8c9a3e" d="M0 50h112v42H0z"/><ellipse cx="60" cy="72" rx="40" ry="12" fill="none" stroke="#f6ecd9" stroke-width="3.5" stroke-dasharray="7 6"/><path d="M60 58v14" stroke="#1d2a3a" stroke-width="4"/><rect x="52" y="50" width="16" height="10" rx="2" fill="#e0563a" stroke="#1d2a3a" stroke-width="2.5"/><rect x="48" y="20" width="24" height="16" rx="2" fill="#fffaf0" stroke="#1d2a3a" stroke-width="2.5"/><path d="M49 22l11 8 11-8" fill="none" stroke="#1d2a3a" stroke-width="2.5"/><path d="M8 14q12-13 26 0" fill="none" stroke="#1d2a3a" stroke-width="9" stroke-linecap="round"/><path d="M8 14q12-13 26 0" fill="none" stroke="#e0563a" stroke-width="5" stroke-linecap="round"/><path d="M24 26l12 16m0-9v9h-9" fill="none" stroke="#1d2a3a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><p><b>Mektuplar</b>Zarfın altındaki halkaya in. Aşağı sürükleyince yavaşlar ve alçalırsın; yumuşak inersen fazladan pul alırsın.</p></section>
@@ -985,7 +1034,7 @@ const GUIDE=`<h2>Nasıl uçulur?</h2>
 <div class="col"><div class="pair"><button data-a="close">Anladım</button><button type="button" class="alt sm" data-nasildi="mola">Nasıldı?</button></div></div>`;
 function guide(){if(S.mode=='play'){paused=true;padUp()}openPanel(GUIDE,'g')}
 function lettersPanel(){const n=store.mail,rows=[];for(let i=n-1;i>=0&&rows.length<60;i--){const L=letterAt(i);rows.push(`<div class="let${i>=store.read?' new':''}"><small>${i+1}. ${esc(L.f)} → ${esc(L.t)}</small><p>${esc(L.x)}</p></div>`)}
- openPanel(`<h2>Mektuplar</h2><p class="sub">${n?`${min(n,LETTERS.length)} / ${LETTERS.length} mektup teslim edildi`:'Henüz mektup teslim etmedin. Zarfın altındaki halkaya in, posta kutusuna koş.'}</p>${rows.join('')}<div class="col"><button data-a="close">Kapat</button></div>`);
+ openPanel(`<h2>Mektuplar</h2><p class="sub">${n?`${min(n,LETTERS.length)} / ${LETTERS.length} mektup teslim edildi`:'Henüz mektup teslim etmedin. Zarfın altındaki halkaya in, mektubu bırak.'}</p>${rows.join('')}<div class="col"><button data-a="close">Kapat</button></div>`);
  if(store.read!=n){store.read=n;save()}if(S.mode=='menu')menuRefresh();else $('email').textContent='Mektuplar'}
 /* today's route: the same coast for every player in the Lab, with today's list (best per player since the day began) */
 const boardRows=(rows,f)=>rows.map((r,i)=>`<li class="${r.me?'me':''}"><span>${i+1}.</span><i style="background:${r.c}"></i><span>${esc(r.n)}</span><b>${f(r.m)}</b></li>`).join('');
@@ -1035,24 +1084,25 @@ $('panel').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a
    the others are drawn as pilots under their own wings, with their names above them. No collisions, and nobody is out:
    whoever comes down is carried back up to the cliff (putBack). When the time is up, the longest distance flown wins. ---------- */
 const ghosts=new Map();let oda=null,roomLast={};
-/* what this page tells the others, ten times a second: [d, x, h, heading, bank, 0 flying | 1 running | 2 down, wing, helmet, scarf, jacket, trail] */
-const roomState=()=>{const p=P[0],L=p.g.look;return[+p.d.toFixed(1),+p.x.toFixed(1),+p.h.toFixed(1),+p.psi.toFixed(2),+p.bank.toFixed(2),p.mode=='fly'?0:p.mode=='run'?1:2,L.c,L.h,L.s,L.j,L.t]};
+/* what this page tells the others, ten times a second: [d, x, h, heading, bank, 0 flying | 1 running | 2 down | 3.. on the ground, wing, helmet, scarf, jacket, trail, the wing's angle] */
+const GMODE=['fly','run','down','ready','lift','ctl','land','box'];
+const roomState=()=>{const p=P[0],L=p.g.look;return[+p.d.toFixed(1),+p.x.toFixed(1),+p.h.toFixed(1),+p.psi.toFixed(2),+p.bank.toFixed(2),max(0,GMODE.indexOf(p.mode)),L.c,L.h,L.s,L.j,L.t,+p.wa.toFixed(2)]};
 function ghostsClear(){for(const g of ghosts.values()){g.g.free();g.tag.remove()}ghosts.clear()}
 /* one more state of one other pilot: remember where they are and how fast they move; the rig is built the first time they are heard of */
-function ghostSet(x,now){const v=x.v;if(!Array.isArray(v)||v.length<6)return;const n=i=>{const q=+v[i];return q==q&&abs(q)<1e7?q:0},d=n(0),px=n(1),h=n(2),psi=n(3),bank=clamp(n(4),-1.5,1.5),m=v[5]==2?'down':v[5]==1?'run':'fly';
+function ghostSet(x,now){const v=x.v;if(!Array.isArray(v)||v.length<6)return;const n=i=>{const q=+v[i];return q==q&&abs(q)<1e7?q:0},d=n(0),px=n(1),h=n(2),psi=n(3),bank=clamp(n(4),-1.5,1.5),m=GMODE[v[5]|0]||'fly',wa=clamp(v[11]==null?1:n(11),0,2);
  let g=ghosts.get(x.no);
  if(!g){const tag=document.createElement('div');tag.className='gt hide';if(/^#[0-9a-f]{6}$/i.test(x.renk||''))tag.style.borderColor=x.renk;$('tags').append(tag);
-  g={i:x.no+1,no:x.no,name:String(x.ad||'?'),g:makeRig({c:v[6],h:v[7],s:v[8],j:v[9],t:v[10]}),tag,st:{on:0,x:0,y:0},x:px,d,h,psi,bank,v:0,vy:0,push:0,mode:m,air:9,step:0,sw:0,downT:0,
+  g={i:x.no+1,no:x.no,name:String(x.ad||'?'),g:makeRig({c:v[6],h:v[7],s:v[8],j:v[9],t:v[10]}),tag,st:{on:0,x:0,y:0},x:px,d,h,psi,bank,v:0,vy:0,push:0,mode:m,air:9,step:0,sw:0,downT:0,wa,twa:wa,ww:0,fall:0,ctl:0,lt:0,lean:0,look:0,
    tx:px,td:d,th:h,tp:psi,tb:bank,vx:0,vd:0,vh:0,t:now,moved:now,out:false};ghosts.set(x.no,g)}
- const dt=(now-g.t)/1000;if(dt>.03){const jump=hypot(d-g.td,px-g.tx)>60; /* carried back to the cliff: no gliding across */
+ const dt=(now-g.t)/1000;if(dt>.03){const o=hypot(d-g.td,px-g.tx),jump=o>40||o>6&&m!='fly'&&g.mode!='fly'; /* moved to the mailbox or back to the cliff: no gliding across */
   if(d!=g.td||px!=g.tx||h!=g.th)g.moved=now;
   g.vx=jump?0:clamp((px-g.tx)/dt,-45,45);g.vd=jump?0:clamp((d-g.td)/dt,-45,45);g.vh=jump?0:clamp((h-g.th)/dt,-25,25);if(jump){g.x=px;g.d=d;g.h=h;g.psi=psi}
   g.tx=px;g.td=d;g.th=h;g.tp=psi;g.tb=bank;g.t=now}
- if(m!=g.mode){g.mode=m;g.air=0;g.downT=0}g.out=!!x.b}
+ g.twa=wa;if(m!=g.mode){g.mode=m;g.air=0;g.downT=0;g.ctl=0;g.lt=0}g.out=!!x.b}
 /* every frame: tell the room about this pilot, glide the others towards where they should be by now, and pin their names */
 function roomStep(dt,t){const on=S.room&&S.mode=='play';if(on&&oda)oda.gonder(round(S.trip),roomState());if(!ghosts.size)return;const now=performance.now(),me=P[0],k=1-exp(-dt*10);
- for(const g of ghosts.values()){const a=min(.35,(now-g.t)/1000);g.x=lerp(g.x,g.tx+g.vx*a,k);g.d=lerp(g.d,g.td+g.vd*a,k);g.h=lerp(g.h,g.th+g.vh*a,k);g.psi+=wrapA(g.tp-g.psi)*k;g.bank=lerp(g.bank,g.tb,k);
-  g.v=hypot(g.vx,g.vd);g.vy=g.vh;g.air+=dt;g.downT+=dt;if(g.mode=='run')g.step+=g.v*dt*.62;
+ for(const g of ghosts.values()){const a=min(.35,(now-g.t)/1000);g.x=lerp(g.x,g.tx+g.vx*a,k);g.d=lerp(g.d,g.td+g.vd*a,k);g.h=lerp(g.h,g.th+g.vh*a,k);g.psi+=wrapA(g.tp-g.psi)*k;g.bank=lerp(g.bank,g.tb,k);g.wa=lerp(g.wa,g.twa,k);g.ctl+=dt;g.lt+=dt;g.ww=g.mode=='lift'?.7:0;
+  g.v=hypot(g.vx,g.vd);g.vy=g.vh;g.air+=dt;g.downT+=dt;if(onGrass(g))g.step+=g.v*dt*.55;
   /* a pilot who left the room, or whose page sleeps, stops being told about: after a few seconds they are not drawn */
   const far=hypot(g.x-me.x,g.d-me.d),show=on&&!g.out&&far<520&&now-g.moved<6000;g.g.rig.visible=show;if(show)pose(g,dt,t);
   if(show&&far<380)pin(g.tag,g.st,g.x,g.h+4.7,-g.d,g.name,false,.16,.8);else unpin(g.tag,g.st)}}
@@ -1061,7 +1111,7 @@ const roomPlace=()=>{if(oda)oda.canliYer(VW>VH&&VH<=560?{top:'12px',right:'12px'
 /* in a room but not in a round: the calm cliff top behind the room's sheets, without the game's own menu */
 function roomIdle(){menu();$('menu').className='hide'}
 function roomOver(){roomLast={mektup:S.mailN,marti:S.flock.length,pul:S.earn};paused=false;ghostsClear();if(S.mode!='play')return;S.mode='end';S.endT=0;padUp();hideMarks();if(S.trip>store.best)store.best=S.trip;dirty=0;save();$('hud').className='hide'}
-if(LAB&&window.Oda){oda=Oda.kur({oyun:'suzul',ad:'Süzül',surum:1,skor:'suzul-oda',sira:'puan',saat:true,izle:false,dil:'tr',
+if(LAB&&window.Oda){oda=Oda.kur({oyun:'suzul',ad:'Süzül',surum:2,skor:'suzul-oda',sira:'puan',saat:true,izle:false,dil:'tr',
  tema:{zemin:'#f6ecd9',yazi:'#1d2a3a',ana:'#d94b30',anaYazi:'#f6ecd9',satir:'#fffaf0',dugme:'#fffaf0',baslik:'Grandstander,system-ui,sans-serif',govde:'Grandstander,system-ui,sans-serif',bildirimUst:'150px'},
  aciklama:'Arkadaşlarınla aynı kıyıda aynı anda uç. Herkes kendi paraşütünü uçurur, diğerlerini gökyüzünde adlarıyla görürsün. Kimse elenmez: denize inen tepeye geri çıkar. Süre bitince en uzağa uçan kazanır.',
  ayarlar:[{k:'sure',ad:'Süre',secenek:[{d:180,ad:'3 dakika'},{d:300,ad:'5 dakika'},{d:600,ad:'10 dakika'}],v:300},{k:'bolge',ad:'Bölge',secenek:REGS.map((r,i)=>({d:i,ad:r.n})),v:0}],
@@ -1080,14 +1130,14 @@ function frame(dt){U.uT.value+=dt;const t=U.uT.value;
  if(S.mode=='play'){input();for(const p of P)if(p.on)stepP(p,dt);if(S.mode=='play')stepGame(dt);if(S.mode=='play')hud()}
  else if(S.mode=='end'){S.endT+=dt;for(const p of P)if(p.on){p.downT+=dt;p.v*=exp(-3*dt);p.bank*=exp(-3*dt)}}
  timers(dt);const L=lead();setDay(L.d);stream(TWO?min(P[0].d,P[1].d):L.d,L.d,1);for(const p of P)if(p.on){pose(p,dt,t);camera(p,dt,t)}life(dt,t);roomStep(dt,t);
- if(wind){const p=P[0];wind.gain.setTargetAtTime(S.mode=='play'&&p.mode=='fly'?.1+p.v*.007+max(0,p.vy)*.012:.05,AC.currentTime,.3);wf.frequency.setTargetAtTime(260+p.v*22+p.vy*40,AC.currentTime,.3)}music()}
+ if(wind){const p=P[0];wind.gain.setTargetAtTime(S.mode=='play'&&p.mode=='fly'?.1+p.v*.007+max(0,p.vy)*.012:.05+(S.mode=='play'&&p.mode!='down'?p.wa*.05+p.v*.012:0),AC.currentTime,.3);wf.frequency.setTargetAtTime(260+p.v*22+p.vy*40,AC.currentTime,.3)}music()}
 /* each view: this pilot's shadow, the scene into the target, then the ink pass onto its part of the screen */
 function draw(){const n=TWO?2:1;for(let i=0;i<n;i++){const g=P[i].g,v=views[i];U.uCanM.value.setFromMatrix4(g.canopy.matrixWorld);{const e=U.uCanM.value.elements;for(let j=0;j<9;j++)e[j]/=PS}U.uCan.value.set(0,CR+.25,0).applyMatrix4(g.canopy.matrixWorld);U.uPil.value.set(0,.25,0).applyMatrix4(g.body.matrixWorld);
  R.setRenderTarget(RT);R.render(scene,cams[i]);R.setRenderTarget(null);R.setViewport(v.x,v.y,v.w,v.h);R.setScissor(v.x,v.y,v.w,v.h);R.setScissorTest(n>1);R.render(ps,pc)}}
 function loop(ts){if(!window.__hold){requestAnimationFrame(loop);const raw=(ts-last)/1000;last=ts;const dt=min(.05,max(.001,raw));if(paused)return;frame(dt);draw();if(raw<.2){slow=slow*.96+raw*.04;if(++nfr>90&&slow>.0235&&dpr>1){dpr=max(1,dpr-.25);size();nfr=0;slow=0}}}}
 document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume();if(document.hidden&&dirty){dirty=0;save()}});
 /* for tests and for trying things from the console */
-window.__g={fixQ,S,P,frame,draw,keys,place,begin,menu,startRun,finish,E,Es,H,land,store,cams,liftAt,thAhead,stopAt,stopsNear,size,loop,lead,dress,setWorld,resetChunks,earn,qev,deliver,save,putBack,ghosts,rankPanel,dayK,views:()=>views,world:()=>({SEED,REG0,DAY0,GK0}),get oda(){return oda}};
+window.__g={fixQ,S,P,frame,draw,keys,place,begin,menu,startRun,finish,E,Es,H,land,store,cams,liftAt,thAhead,stopAt,stopsNear,size,loop,lead,dress,setWorld,resetChunks,earn,qev,deliver,save,putBack,toLaunch,ghosts,rankPanel,dayK,views:()=>views,world:()=>({SEED,REG0,DAY0,GK0}),get oda(){return oda}};
 fixQ();dress(0,lookNow());dress(1,LOOK2);menu();requestAnimationFrame(loop);
 }
 </script></body></html>

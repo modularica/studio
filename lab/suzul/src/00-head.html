@@ -3,10 +3,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#2a63a6">
 <title>Süzül</title>
-<meta name="description" content="Beyaz falezden koş, atla ve yamaç paraşütünle kıyı boyunca süzül. Sıcak havada yüksel, posta kutularının yanına inip mektup teslim et, pul biriktirip yeni paraşütler ve kasklar al.">
+<meta name="description" content="Kanadını kaldır, beyaz falezden kalk ve yamaç paraşütünle kıyı boyunca süzül. Sıcak havada yüksel, posta kutularının yanına inip mektup teslim et, pul biriktirip yeni paraşütler ve kasklar al.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Süzül">
-<meta property="og:description" content="Beyaz falezden koş, atla ve yamaç paraşütünle kıyı boyunca süzül. Sıcak havada yüksel, posta kutularının yanına inip mektup teslim et, pul biriktirip yeni paraşütler ve kasklar al.">
+<meta property="og:description" content="Kanadını kaldır, beyaz falezden kalk ve yamaç paraşütünle kıyı boyunca süzül. Sıcak havada yüksel, posta kutularının yanına inip mektup teslim et, pul biriktirip yeni paraşütler ve kasklar al.">
 <meta property="og:image" content="https://uzigames.com/lab/suzul/cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -50,9 +50,9 @@ button:disabled{opacity:.55;cursor:default}
 #st svg{width:26px;height:26px;transition:transform .25s}#st.up{color:#c9f27a}#st.down{color:#ffb39e}#st path{fill:currentColor}
 #hud.duo{text-align:center}#hud.duo #cnt{justify-content:center}#hud.duo #gauge,#hud.duo #st{display:none}
 .ps{position:fixed;font-weight:900;font-size:18px;pointer-events:none;transition:opacity .3s}
-#split{position:fixed;background:var(--ink);pointer-events:none}
+#split{position:fixed;background:var(--ink);pointer-events:none}.cut{position:fixed;background:var(--paper);opacity:0;pointer-events:none}
 #mark,#mailm{position:fixed;left:0;top:0;pointer-events:none;color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:7px 12px 4px;font-weight:700;font-size:16px;line-height:1.15;white-space:nowrap;transition:opacity .3s}
-#mark{background:var(--sun)}#mailm{background:var(--paper);border-color:var(--coral)}
+#mark{background:var(--sun);white-space:pre;text-align:center}#mark.go{background:#c9f27a;font-size:21px}#mailm{background:var(--paper);border-color:var(--coral)}
 .gt{position:fixed;left:0;top:0;pointer-events:none;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:4px 9px 1px;font-weight:700;font-size:14px;line-height:1.2;white-space:nowrap;transition:opacity .3s}
 .stick{position:fixed;width:104px;height:104px;margin:-52px;border:3px solid #f6ecd9aa;border-radius:50%;pointer-events:none;transition:opacity .2s}
 .stick i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;background:#f6ecd9cc;border:3px solid var(--ink)}
@@ -133,7 +133,7 @@ ol.board li{display:flex;gap:8px;padding:3px 0}ol.board li b{margin-left:auto;wh
  #mcol button{padding-top:11px;padding-bottom:8px;min-height:42px}#mgrid{grid-template-columns:repeat(3,1fr);gap:7px}#mgrid button{font-size:14px;padding-left:2px;padding-right:2px;white-space:nowrap}#mgrid .dot{min-width:17px;margin-left:3px;padding:2px 4px 0;font-size:11px}.quests{font-size:14px;padding:5px 12px 4px}
  #toast{top:10%}#hint{bottom:12px;left:128px;max-width:270px;font-size:15px}#letter{top:14px;left:auto;right:76px;transform:rotate(-1.2deg);width:320px}
  .big{font-size:40px}#end .card{padding:14px 20px;width:min(100%,560px)}#end p{margin-bottom:6px}#end .quests{display:none}#end .col{display:grid;grid-template-columns:auto 1fr}#again{font-size:17px;white-space:nowrap;padding-left:14px;padding-right:14px}.tri{gap:6px}.tri button{font-size:13px}
- #panel .card{width:min(100%,780px);padding:14px 18px}#panel .col{flex-direction:row}#panel .col button{flex:1;min-height:44px;padding-top:12px;padding-bottom:9px}#panel .card.g{display:grid;grid-template-columns:repeat(4,1fr);gap:0 14px;padding:14px 18px}#panel .card.g h2,#panel .card.g .col{grid-column:1/-1}#panel .card.g section{display:block}#panel .card.g section svg{margin:0 auto 6px;height:74px}#panel .card.g p{font-size:14px}
+ #panel .card{width:min(100%,780px);padding:14px 18px}#panel .col{flex-direction:row}#panel .col button{flex:1;min-height:44px;padding-top:12px;padding-bottom:9px}#panel .card.g{display:grid;grid-template-columns:repeat(5,1fr);gap:0 11px;padding:14px 18px}#panel .card.g h2,#panel .card.g .col{grid-column:1/-1}#panel .card.g section{display:block}#panel .card.g section svg{margin:0 auto 6px;width:100%;height:74px}#panel .card.g p{font-size:13px}
  #shop{left:auto;top:0;width:min(52vw,440px);height:auto;border-top:0;border-left:3px solid var(--ink);border-radius:22px 0 0 22px}
  #snd{right:auto;left:12px;top:auto;bottom:12px}#q{right:auto;left:68px;top:auto;bottom:12px}
  #hud{padding-left:20px}#gauge{bottom:52px}
@@ -145,7 +145,7 @@ ol.board li{display:flex;gap:8px;padding:3px 0}ol.board li b{margin-left:auto;wh
 <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.500" y="5" width="19" height="14" rx="2.500" fill="#f6ecd9" stroke="#1d2a3a" stroke-width="2.400"/><path d="M3.500 7l8.500 6 8.500-6" fill="none" stroke="#1d2a3a" stroke-width="2.400" stroke-linejoin="round"/></symbol>
 </defs></svg>
 <canvas id="c"></canvas>
-<div id="split" class="hide"></div>
+<div id="split" class="hide"></div><div id="cut0" class="cut"></div><div id="cut1" class="cut"></div>
 <div id="hud" class="hide"><b class="o" id="dist">0 m</b>
 <div id="cnt" class="o"><svg class="ic"><use href="#i-gull"/></svg><span id="gulls">0</span><svg class="ic"><use href="#i-mail"/></svg><span id="hmail">0</span><svg class="ic"><use href="#i-pul"/></svg><span id="hpul">0</span></div>
 <div id="tag" class="hide">Günün rotası</div>
@@ -160,7 +160,7 @@ ol.board li{display:flex;gap:8px;padding:3px 0}ol.board li b{margin-left:auto;wh
 <div id="hint" class="hide"></div>
 <div id="menu"><h1>Süzül</h1><p class="o" id="best"></p>
 <div id="mcol"><div class="quests" id="quests"></div>
-<button id="go">Koşmaya başla</button>
+<button id="go">Uçuşa başla</button>
 <button id="from" class="o hide"></button>
 <div id="mgrid"><button class="sm alt" id="bdaily">Günün rotası</button><button class="sm alt" id="broom" hidden>Arkadaşlarla uç</button><button class="sm alt" id="btwo">İki kişilik</button><button class="sm alt" id="brank">Sıralama</button><button class="sm alt" id="bshop">Dükkân</button><button class="sm alt" id="bmail">Mektuplar</button></div></div></div>
 <div id="wallet"><svg class="ic"><use href="#i-pul"/></svg><span id="wpul">0</span></div>
