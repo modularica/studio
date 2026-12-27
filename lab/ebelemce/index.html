@@ -18,7 +18,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#fff7ea;--coral:#ff6b57;--mint:#7fe0c3;--sun:#ffd65c;--dark:#171226}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;touch-action:manipulation} /* çift dokununca sayfa yakınlaşmasın */
+canvas#c,#hud,#hud *{touch-action:none}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--dark);color:var(--ink);font:500 17px/1.4 'Baloo 2',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:700 17px/1.2 'Baloo 2',system-ui,sans-serif;color:var(--ink);border:0;cursor:pointer;min-height:44px}
@@ -928,6 +929,9 @@ addEventListener('keydown',ev=>{if(demo||durdu)return;
   tus[ev.code]=true;if(/^(Arrow|Space)/.test(ev.code))ev.preventDefault();if(ev.repeat)return;
   if(ev.code==='KeyC'||ev.code==='KeyV')kamDeg();if(ev.code==='KeyF')fenDeg();if(ev.code==='Space')iskDeg();if(ev.code==='KeyQ')sahteBirak();if(ev.code==='KeyE')dolapDeg();if(ev.code==='Digit1')tuzakKoy('yapiskan');if(ev.code==='Digit2')tuzakKoy('zil');if(ev.code==='Escape'||ev.code==='KeyP')menuAc(false)});
 addEventListener('keyup',ev=>{tus[ev.code]=false});addEventListener('blur',()=>{for(const k in tus)tus[k]=false});
+// iPhone ve iPad 'user-scalable=no'yu dinlemez: oyun alanında dokunmayı tarayıcıya bırakma (HUD düğmeleri pointerdown ile çalışır)
+for(const k of[$('c'),$('hud')])k.addEventListener('touchstart',ev=>{if(ev.cancelable)ev.preventDefault()},{passive:false});
+for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,ev=>ev.preventDefault(),{passive:false});
 const C=$('c');let kilitVar=false,joyId=null,bakId=null,jx,jy,lx,ly;
 const kilit=()=>{if(dokun)return;try{const p=C.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}};
 document.addEventListener('pointerlockchange',()=>{const v=document.pointerLockElement===C;if(kilitVar&&!v&&!demo&&!durdu&&!G.bitti)menuAc(false);kilitVar=v});
