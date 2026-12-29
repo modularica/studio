@@ -884,7 +884,7 @@ function koiStili(id) {
 }
 
 // Secret looks, only looks: the koi swims and eats as always.
-// The horse: F11, or H, or five taps on the title. The clown: AltGr+3 (Option+3 on a Mac); it spins and spins.
+// The horse: F11 (fn+F11 on laptops), or five taps on the title. The clown: AltGr+3 (Option+3 on a Mac); it spins and spins.
 const AT = Object.assign({}, KOI, { name: 'horse', at: true, body: '#a2602f', back: '#7d4520', w: .14, prof: 'at', pat: 'none', wig: .45 });
 const PALYACO = Object.assign({}, KOI, { name: 'clown', palyaco: true });
 const KILIK = { at: AT, palyaco: PALYACO };
@@ -1142,8 +1142,8 @@ addEventListener('keydown', e => {
   const k = KEYMAP[e.code];
   if (k && (mode === 'play' || mode === 'oda')) { keys[k] = true; e.preventDefault(); }
   if ((e.code === 'Escape' || e.code === 'KeyP') && (mode === 'play' || mode === 'paused')) { mode === 'play' ? pause() : resume(); e.preventDefault(); }
-  // the secret horse: F11 (fn+F11 on laptops); H too, for keyboards where F11 is taken
-  if ((e.key === 'F11' || e.code === 'F11' || (e.code === 'KeyH' && !e.ctrlKey && !e.metaKey && !e.altKey)) && !e.repeat) {
+  // the secret horse: F11 (fn+F11 on laptops)
+  if ((e.key === 'F11' || e.code === 'F11') && !e.repeat) {
     const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
     e.preventDefault(); kilikDegistir('at');
   }
