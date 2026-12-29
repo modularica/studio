@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yedi Tepe</title>
+<meta name="description" content="Walk around a toy Istanbul seen from above. Hop into any taxi, tram, ferry, plane or helicopter and find 35 famous places on both sides of the Bosphorus.">
+<meta name="theme-color" content="#2aa5f5">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Yedi Tepe">
+<meta property="og:description" content="Walk around a toy Istanbul seen from above. Hop into any taxi, tram, ferry, plane or helicopter and find 35 famous places on both sides of the Bosphorus.">
+<meta property="og:image" content="https://uzigames.com/lab/yedi-tepe/cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<script src="/hesap/supabase.js"></script>
+<script src="/hesap/hesap.js" data-oyun="yedi-tepe" data-kayit="yedi-tepe.v1"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#17386b;--paper:#fff;--soft:#e2f3ff;--sky:#2aa5f5;--skyd:#1673c4;--red:#ff5b4d;--redd:#c43327;--green:#3ecb5a;--greend:#22913b;--yel:#ffc931;--yeld:#d18f00;--f:'Baloo 2','Trebuchet MS',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#56cbf2;color:var(--ink);font:600 16px/1.3 var(--f);overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:4px solid var(--yel);outline-offset:2px}
+svg{display:block}
+[hidden]{display:none!important}
+.b3{--c:var(--sky);--d:var(--skyd);background:var(--c);color:#fff;border:3px solid #fff;border-radius:18px;box-shadow:0 5px 0 var(--d),0 9px 14px rgba(10,40,90,.32);font-weight:800;text-shadow:0 2px 0 var(--d)}
+.b3:active,.b3.on{transform:translateY(4px);box-shadow:0 1px 0 var(--d),0 3px 6px rgba(10,40,90,.3)}
+.b3.g{--c:var(--green);--d:var(--greend)}.b3.r{--c:var(--red);--d:var(--redd)}.b3.y{--c:var(--yel);--d:var(--yeld)}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Oyun görüntüsü"></canvas>
+
+<style>
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;color:#fff;z-index:20;padding:clamp(20px,7vh,70px) 20px max(28px,env(safe-area-inset-bottom));text-align:center}
+#start h1{font:800 clamp(60px,18vw,132px)/.86 var(--f);margin:0;color:var(--yel);-webkit-text-stroke:clamp(10px,2.4vw,18px) var(--ink);paint-order:stroke fill;text-shadow:0 clamp(6px,1.4vw,11px) 0 #0c2449;letter-spacing:-.01em}
+#start p{max-width:27em;margin:0 0 18px;font-size:18px;background:#fff;color:var(--ink);padding:12px 18px;border-radius:20px;box-shadow:0 5px 0 #b9d6ee}
+#start .sp{flex:1}
+#go{font-size:28px;min-height:70px;padding:0 44px;min-width:250px;border-radius:24px;position:relative;overflow:hidden}
+#go[disabled]{--c:#7c93b8;--d:#4d6286;cursor:default;font-size:20px}
+#go i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green)}
+#go span{position:relative}
+#start #keys{font-size:15px;margin:22px 0 0;box-shadow:none;background:rgba(255,255,255,.92)}
+@media(max-height:460px){#start{padding-top:14px}#start h1{font-size:74px;-webkit-text-stroke-width:12px}#start p{font-size:15px;padding:8px 14px;margin-bottom:12px}#go{min-height:56px;font-size:22px}}
+</style>
+<section id="start">
+  <h1>Yedi Tepe</h1>
+  <div class="sp"></div>
+  <p>İstanbul’da yaya başla. Taksiye, vapura, tekneye ya da uçağa bin; iki kıtayı da gez.</p>
+  <button id="go" class="b3 g" disabled><i id="bar"></i><span id="got">Şehir kuruluyor</span></button>
+  <p id="keys" hidden>WASD yürü ve sür · Shift koş, gaz, yüksel · Q kıs, alçal · Boşluk zıpla, fren · E bin, in · C kamera · M harita · H korna</p>
+</section>
+
+<style>
+#bubs{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.bub{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;background:#fff;color:var(--ink);font-weight:800;font-size:14px;line-height:1;padding:5px 10px 5px 5px;border-radius:15px;box-shadow:0 3px 0 #a9c9e6,0 6px 12px rgba(10,40,90,.25);white-space:nowrap;margin-top:-10px;will-change:transform}
+.bub::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+.bub svg{width:22px;height:22px;padding:4px;border-radius:50%;background:var(--yel);color:#fff;fill:#fff;flex:none}
+.bub[data-k=ok] svg{background:var(--green)}.bub[data-k=boat] svg,.bub[data-k=plane] svg,.bub[data-k=tram] svg{background:var(--sky)}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#hud button,#hud .hit{pointer-events:auto;touch-action:none}
+#mini{position:absolute;left:12px;top:12px;width:112px;height:112px;border-radius:26px;border:4px solid #fff;box-shadow:0 5px 0 var(--skyd),0 9px 14px rgba(10,40,90,.32);overflow:hidden;background:#56cbf2}
+#mini canvas{width:100%;height:100%;display:block}
+#where{position:absolute;left:12px;top:136px;color:#fff;font:800 22px/1 var(--f);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;max-width:200px}
+#where small{display:none}
+#top{position:absolute;right:12px;top:12px;display:flex;gap:9px}
+.rb{width:52px;height:52px;display:grid;place-items:center}
+.rb svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#pills{position:absolute;right:12px;top:80px;display:flex;gap:9px}
+.pill{display:flex;align-items:center;gap:6px;background:#fff;border-radius:17px;height:34px;padding:0 12px 0 4px;font-weight:800;font-size:17px;box-shadow:0 4px 0 #a9c9e6,0 7px 12px rgba(10,40,90,.25);font-variant-numeric:tabular-nums}
+.pill svg{width:27px;height:27px;border-radius:50%;background:var(--yel);fill:#fff;padding:5px}
+.pill.c svg{background:var(--red);fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;padding:3px}
+#toast{position:absolute;left:50%;top:132px;transform:translate(-50%,-10px) scale(.96);background:#fff;color:var(--ink);padding:0 0 12px;border-radius:22px;box-shadow:0 6px 0 #a9c9e6,0 12px 22px rgba(10,40,90,.35);width:min(380px,calc(100vw - 32px));opacity:0;transition:opacity .2s,transform .2s;font-size:16px;line-height:1.3;overflow:hidden;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast b{display:block;font:800 22px/1.1 var(--f);color:#fff;background:var(--sky);padding:8px 14px 6px;margin-bottom:9px;text-shadow:0 2px 0 var(--skyd)}
+#toast span{display:block;padding:0 16px}
+#gauge{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:10px;font-weight:800;font-size:14px;white-space:nowrap}
+#gauge span{background:#fff;border-radius:18px;padding:5px 14px 4px;box-shadow:0 5px 0 #a9c9e6,0 9px 14px rgba(10,40,90,.25);text-align:center;line-height:1.05}
+#gauge b{display:block;font:800 32px/.95 var(--f);font-variant-numeric:tabular-nums}
+#act{position:absolute;right:16px;bottom:30px;display:grid;gap:16px;justify-items:end}
+#bin{min-height:60px;padding:0 22px;font-size:19px;border-radius:22px;max-width:64vw}
+#ops{display:flex;gap:12px;align-items:flex-end}
+.op{width:72px;height:72px;border-radius:24px;font-size:15px;line-height:1.05}
+#stick{position:absolute;left:18px;bottom:24px;width:142px;height:142px;border-radius:50%;background:rgba(255,255,255,.34);border:5px solid #fff;box-shadow:0 6px 16px rgba(10,40,90,.25);touch-action:none}
+#nub{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:var(--sky);border:4px solid #fff;box-shadow:0 5px 0 var(--skyd)}
+#thr{position:relative;width:60px;height:172px;border-radius:24px;background:rgba(255,255,255,.45);border:5px solid #fff;touch-action:none;overflow:hidden;box-shadow:0 5px 0 #a9c9e6}
+#thr i{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--green)}
+#thr b{position:absolute;left:0;right:0;bottom:6px;text-align:center;color:var(--ink);font-size:15px}
+body:not(.touch) #stick,body:not(.touch) .op{display:none}
+@media(max-width:640px){#toast{top:176px}#gauge{left:20px;bottom:184px;transform:none}}
+@media(max-height:460px){#mini{width:92px;height:92px}#where{top:114px}#toast{top:12px;max-width:330px}#stick{width:122px;height:122px;bottom:18px}}
+</style>
+<div id="bubs" hidden></div>
+<div id="hud" hidden>
+  <div id="mini"><canvas id="mm" width="232" height="232"></canvas></div>
+  <div id="where"><span id="wn"></span><small id="ws"></small></div>
+  <div id="top">
+    <button class="rb b3 g" id="bcam" aria-label="Kamera açısını değiştir"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+    <button class="rb b3" id="bmap" aria-label="Haritayı aç"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button>
+    <button class="rb b3 y" id="bset" aria-label="Ayarları aç"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+  </div>
+  <div id="pills">
+    <div class="pill" aria-label="Gezilen yerler"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.300 6.900.900-5 4.800 1.200 6.800L12 17.500 5.900 20.800l1.200-6.800-5-4.800 6.900-.900z"/></svg><span id="cnt"></span></div>
+    <div class="pill c" aria-label="Oyun saati"><svg viewBox="0 0 24 24"><path d="M12 6v6l4 3"/></svg><span id="clk"></span></div>
+  </div>
+  <div id="toast" role="status"></div>
+  <div id="stick" class="hit"><div id="nub"></div></div>
+  <div id="gauge" hidden></div>
+  <div id="act">
+    <button id="bin" class="b3 g" hidden></button>
+    <div id="ops">
+      <button class="op b3 y" id="ohorn" hidden>Korna</button>
+      <button class="op b3 r" id="odown" hidden>Alçal</button>
+      <button class="op b3 g" id="oup" hidden>Yüksel</button>
+      <button class="op b3 r" id="obrk" hidden>Fren</button>
+      <button class="op b3" id="ojump">Zıpla</button>
+      <div id="thr" class="hit" hidden><i></i><b>Gaz</b></div>
+    </div>
+  </div>
+</div>
+
+<style>
+.pan{position:fixed;inset:0;z-index:15;background:var(--soft);display:flex;flex-direction:column}
+.pan header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 14px;background:var(--sky);color:#fff;box-shadow:0 5px 0 var(--skyd);z-index:1}
+.pan h2{font:800 32px/1 var(--f);margin:0;text-shadow:0 3px 0 var(--skyd)}
+.pan header button{min-height:46px;padding:0 20px;border-radius:17px}
+#mapbody{flex:1;display:flex;min-height:0}
+#mw{flex:1.6;position:relative;overflow:hidden;background:#56cbf2;touch-action:none;cursor:grab}
+#mw canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+#zoom{position:absolute;right:12px;top:18px;display:grid;gap:12px}
+#zoom button{width:50px;height:50px;font-size:28px;line-height:1}
+#places{flex:1;overflow-y:auto;margin:0;padding:6px 12px 24px;list-style:none;max-width:460px;-webkit-overflow-scrolling:touch}
+#places li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 14px;background:#fff;border-radius:20px;margin-bottom:12px;box-shadow:0 4px 0 #b9d6ee}
+#places li.sel{background:#fff2c4;box-shadow:0 4px 0 #e9c65a}
+#places b{font-size:18px;font-weight:800;line-height:1.15}
+#places p{margin:0;grid-column:1;font-size:15px;line-height:1.3;color:#3d5a8a}
+#places button{grid-row:1/3;grid-column:2;min-width:66px;min-height:46px}
+#places .ok{color:var(--greend);font-size:14px}
+#places .hd{display:block;font:800 24px/1 var(--f);padding:12px 4px 4px;margin-bottom:8px;background:none;box-shadow:none}
+@media(max-width:760px){#mapbody{flex-direction:column}#mw{flex:none;height:44%}#places{max-width:none}}
+#set .in{padding:18px max(14px,5vw) 34px;overflow-y:auto;display:grid;gap:14px;max-width:640px}
+#set .in>div{background:#fff;border-radius:22px;padding:12px 14px 14px;box-shadow:0 5px 0 #b9d6ee}
+#set label,#set .lb{display:block;font-weight:800;margin-bottom:8px;font-size:18px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:48px;border-radius:15px;font-weight:800;padding:0 4px;background:var(--soft);box-shadow:0 4px 0 #b9d6ee}
+.seg button[aria-pressed=true]{background:var(--green);color:#fff;box-shadow:0 4px 0 var(--greend);text-shadow:0 2px 0 var(--greend)}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0}
+#set small{display:block;font-size:14.5px;line-height:1.35;color:#3d5a8a;margin-top:10px}
+#set a{color:var(--skyd)}
+#set .fb{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:17px}
+#set .fb button{min-height:50px;padding:0 22px;flex:none}
+</style>
+<section class="pan" id="map" hidden>
+  <header><h2>Harita</h2><button id="xmap" class="b3 r">Kapat</button></header>
+  <div id="mapbody"><div id="mw"><canvas id="mc"></canvas><div id="zoom"><button id="zi" class="b3" aria-label="Yakınlaştır">+</button><button id="zo" class="b3" aria-label="Uzaklaştır">−</button></div></div><ul id="places"></ul></div>
+</section>
+<section class="pan" id="set" hidden>
+  <header><h2>Ayarlar</h2><button id="xset" class="b3 r">Kapat</button></header>
+  <div class="in">
+    <div><span class="lb">Görünüm</span><div class="seg" id="look"><button data-v="1">Tycoon</button><button data-v="0">Gerçekçi</button></div></div>
+    <div><label for="hour">Saat <span id="hv"></span></label><input type="range" id="hour" min="0" max="23.9" step="0.1"><div class="seg" id="hp"><button data-h="7.5">Sabah</button><button data-h="13">Öğle</button><button data-h="18.1">Akşam</button><button data-h="22">Gece</button></div></div>
+    <div><span class="lb">Zaman</span><div class="seg" id="flow"><button data-v="1">Aksın</button><button data-v="0">Dursun</button></div></div>
+    <div><span class="lb">Görüntü kalitesi</span><div class="seg" id="qual"><button data-v="0">Düşük</button><button data-v="1">Orta</button><button data-v="2">Yüksek</button></div><small>Görünüm ya da kalite değişince oyun kaldığın yerden yeniden yüklenir.</small></div>
+    <div><span class="lb">Ses</span><div class="seg" id="snd"><button data-v="1">Açık</button><button data-v="0">Kapalı</button></div></div>
+    <div><span class="lb">Uçakta burnu kaldırmak için kolu</span><div class="seg" id="inv"><button data-v="0">Aşağı çek</button><button data-v="1">Yukarı it</button></div></div>
+    <div class="fb"><span>Oyun nasıl gidiyor? Bize anlat.</span><button type="button" class="b3 y" data-nasildi="mola">Nasıldı?</button></div>
+    <small>Kıyı çizgisi ve ana yollar © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıda bulunanlar (ODbL). Harita gerçeğin yaklaşık 0,4 ölçeğinde. Ara sokaklar ve binalar temsilîdir; havalimanı haritaya sığması için şehre yaklaştırıldı.</small>
+  </div>
+</section>
+
+<script type="module" src="js/main.js"></script>
+<script>addEventListener('error',e=>{if(!e.message&&e.target?.tagName!=='SCRIPT')return;const g=document.getElementById('got');if(g&&!window.__ok)g.textContent='Açılmadı: '+(e.message||'bir dosya yüklenemedi')},true)</script>
+</body>
+</html>

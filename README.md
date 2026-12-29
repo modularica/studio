@@ -22,6 +22,7 @@ Uzi Games (uzigames.com): the games Uzay and his dad make together.
 | `/lab/rush-fun/` | Rush Fun: a race where your ride changes at every gate (run, motorbike, top-down car, glider), with six powers, against three bots |
 | `/lab/suzul/` | Süzül: paraglide along the coast in a hand-inked 3D world; deliver letters, earn stamps for new wings, fly the daily route; two on one screen or with friends in rooms |
 | `/lab/ebelemce/` | Ebelemce: first-person tag in a dark school maze; flashlight, traps, decoys, a jail and five floors; against bots or with friends using a party code |
+| `/lab/yedi-tepe/` | Yedi Tepe: an open-world toy Istanbul seen from above; walk, then take any taxi, tram, ferry, speedboat, plane or helicopter and find 35 famous places. A realistic look can be switched on in settings |
 
 ## Run locally
 
