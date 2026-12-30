@@ -29,6 +29,7 @@
     { "source": "/suzul/:path*", "destination": "/lab/suzul/:path*", "permanent": false },
     { "source": "/ebelemce/:path*", "destination": "/lab/ebelemce/:path*", "permanent": false },
     { "source": "/yedi-tepe/:path*", "destination": "/lab/yedi-tepe/:path*", "permanent": false },
+    { "source": "/blok-parkur/:path*", "destination": "/lab/blok-parkur/:path*", "permanent": false },
     { "source": "/oyunlar.json", "destination": "/lab/oyunlar.json", "permanent": false }
   ]
 }
