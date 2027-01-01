@@ -24,6 +24,7 @@ Uzi Games (uzigames.com): the games Uzay and his dad make together.
 | `/lab/ebelemce/` | Ebelemce: first-person tag in a dark school maze; flashlight, traps, decoys, a jail and five floors; against bots or with friends using a party code |
 | `/lab/yedi-tepe/` | Yedi Tepe: an open-world toy Istanbul seen from above; walk, then take any taxi, tram, ferry, speedboat, plane or helicopter and find 35 famous places. A realistic look can be switched on in settings |
 | `/lab/blok-parkur/` | Blok Parkur: a 3D block parkour; 50 levels in 5 worlds (islands, forest, factory, sky, space), each world with its own obstacles |
+| `/lab/pufu/` | Pufu: take care of Pufu, a plush bear; feed him, foam him up and rinse him, put him to bed, and hop up the clouds to collect honey |
 
 ## Run locally
 
