@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Blok Parkur</title>
-<meta name="description" content="Jump from block to block and reach the flag. Fifty levels in five worlds: islands, a lost forest, a giant factory, a kingdom in the sky and outer space.">
+<meta name="description" content="Jump from block to block and reach the flag. A hundred levels in ten worlds: islands, a lost forest, a giant factory, the sky, outer space, under the sea, candy land, pirates, a haunted mansion and a dragon.">
 <meta name="theme-color" content="#14213a">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Blok Parkur">
-<meta property="og:description" content="Jump from block to block and reach the flag. Fifty levels in five worlds: islands, a lost forest, a giant factory, a kingdom in the sky and outer space.">
+<meta property="og:description" content="Jump from block to block and reach the flag. A hundred levels in ten worlds: islands, a lost forest, a giant factory, the sky, outer space, under the sea, candy land, pirates, a haunted mansion and a dragon.">
 <meta property="og:image" content="https://uzigames.com/lab/blok-parkur/cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -64,7 +64,7 @@ button.go{background:var(--sun)}button.go:hover{background:#ffd76b}
 h1{font:400 clamp(58px,10vw,96px)/.85 var(--px);color:#fff;margin:0 0 10px;text-shadow:0 5px 0 var(--ink)}
 #menu p{color:#fff;margin:0 0 18px;max-width:44ch}
 #tabs,#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-#tabs button{padding:2px 2px 0;font-size:21px;box-shadow:inset 0 6px 0 var(--top),inset 0 -4px 0 #0002}
+#tabs button{padding:2px 2px 0;font-size:21px;white-space:nowrap;box-shadow:inset 0 6px 0 var(--top),inset 0 -4px 0 #0002}
 #tabs button[aria-pressed=true]{background:var(--sun)}
 #wname{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;color:#fff;margin:16px 0 8px}
 #wname b{font:400 27px/1.1 var(--px)}#wname span{color:#ffe08a}
@@ -81,11 +81,12 @@ h2{font:400 46px/1 var(--px);margin:0 0 12px}
 .goal{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:2px solid #14213a22}
 .goal b{color:#8a8570}.goal.ok b{color:#b3301d}
 @media(max-width:700px){#menu{background:#14213a99}#tabs,#grid{gap:7px}#tabs button{font-size:18px}#grid button{height:70px;font-size:32px;padding:7px 2px 5px}}
-@media(max-height:480px){#menu{padding-block:12px}h1{font-size:44px;margin:0 0 4px}#menu p{margin:0 0 8px}#wname{margin:8px 0 6px}#grid button{height:54px;font-size:26px;padding:6px 2px 4px}#grid span{margin-top:0}#toast{top:70px}}
+@media(max-width:360px){#tabs button{font-size:16px}}
+@media(max-height:480px){#menu{padding-block:10px;background:#14213aa6}#menu>div{width:min(620px,100%)}h1{font-size:40px;margin:0 0 2px}#menu p{margin:0 0 8px;max-width:none}#tabs{grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}#tabs button{font-size:16px;min-height:36px}#wname{margin:6px 0 4px}#menu .row{margin-top:10px}#grid button{height:54px;font-size:26px;padding:6px 2px 4px}#grid span{margin-top:0}#toast{top:70px}}
 </style>
 <div id="menu" class="scr"><div>
   <h1>Blok Parkur</h1>
-  <p>Bloktan bloğa atla, bayrağa ulaş. 5 dünya, 50 seviye, gittikçe zorlaşıyor.</p>
+  <p>Bloktan bloğa atla, bayrağa ulaş. 10 dünya, 100 seviye, gittikçe zorlaşıyor.</p>
   <div id="tabs"></div>
   <div id="wname"></div>
   <div id="grid"></div>
@@ -102,11 +103,16 @@ h2{font:400 46px/1 var(--px);margin:0 0 12px}
  Each entry is one platform:  gap  sideways  up  length  width  type  flags      (separated by | or a new line)
  A leading * is a side branch (gem or key), + continues that branch; neither moves the main path on.  L / R = the path turns left / right.  3x = repeat three times
  type:  n plain · i ice · z bouncy · k crumbles · A/B blink in turns · t vine wall to climb · y mud · h speed · s/S spikes in turns · r ring in the air
+        E/F swap places every time the player jumps · H can't be seen from far away · q3 launcher: throws you onto the next block, 3 blocks high
+        x2 = rope to slide down, 'length' long and 2 blocks lower at its end (never turn or put something timed right after it)
         m moves sideways · f moves forward · v lift · o circles flat · O circles upright   (m3,4 = 3 blocks far, 4 seconds)
         b^ bv b< b> conveyor belt (forward, back, left, right) · u6 = fan that lifts 6 blocks
  flags: c checkpoint · g gem · j lava strip (jj two) · w low wall · d/D spinning bar (slow/fast) · p/P pendulum (slow/fast) · K key · G locked gate · e finish
+        q/Q cannonball from the side (slow/fast) · a/A fire, the two take turns
  level: par = seconds for the time star · g gravity (26 is normal) · rise speed of the rising floor · fog [near, far]
- Rule: never put a crumbling block right before something timed (m f v o O A B s S), the player has to be able to wait and look. */
+        swim = a second jump in the air (under water) · chase = speed of the giant behind you, big = what it is (ball, ghost, dragon)
+ Rule: never put a crumbling block right before something timed (m f v o O A B s S), the player has to be able to wait and look.
+       The same goes for the block before a launcher that throws you onto something timed. */
 const LEVELS=[
 {name:'Çayır',tip:'Boşluklardan atla, bayrağa koş. Yan yollardaki elmasları da topla!',par:30,th:'meadow',map:`
 1 0 0 4 3 n|1 0 0 3 3 n|*-2 3.5 0 1 1 n g|1.5 0 0 3 3 n|1 0 1 3 3 n|1.5 0 0 3 3 n c|R|1.5 0 0 3 3 n|*-2 -3.5 0 1 1 n g|2 0 0 3 3 n|1 0 1 3 3 n|1 0 1 3 3 n c|L|2 0 0 3 2 n|2 0 -1 3 3 n|*-2 3.5 0 1 1 n g|2 0 0 5 5 n e`},
@@ -332,10 +338,278 @@ const LEVELS=[
 6.5 0 0 9 2 bv p|7 0 0 3 3 n|*-2 5.5 1 1 1 s|+5.5 0 1 1 1 k|+5.5 0 0 1 1 n K|6.5 0 0 6 1 n G|5.5 0 0 5 5 n d|5 0 0 2 1 S|5.5 0 2 1.5 1.5 n|6.5 0 0 3 3 n c|*-2 -6 2 1 1 k g|R
 3 0 0 2 2 u8|5 0 6 1 1 r|7 2 1 1 1 r|7 -2 1 .7 .7 n|8.5 0 0 1 1.5 o3,3.8|8.5 0 0 1 1 n|9 0 2 1 1.5 O3.5,4.6|9 0 3 3 3 n c|L
 7.5 0 0 1 1 A|6 0 2 1.5 1.5 B|6.5 0 2 1.5 1.5 A|7 0 0 1 1 m3,3.4|7 0 0 1 1 n|6 0 2 1.5 1.5 k|7 0 0 1 1 r|7.5 0 1 1 1 r|7 0 1 .7 .7 n|7.5 0 0 3 3 n c|R
-7.5 0 0 1 1 k|7.5 0 0 13 1 n Ppp|5.5 0 0 1.5 1.5 B|6 0 2 1 1 A|5 0 0 1 1 z|9.5 0 5 1 1 n|7.5 0 0 1.5 1.5 k|7.5 0 1 1 1 k|7.5 0 0 5 5 n e`}
+7.5 0 0 1 1 k|7.5 0 0 13 1 n Ppp|5.5 0 0 1.5 1.5 B|6 0 2 1 1 A|5 0 0 1 1 z|9.5 0 5 1 1 n|7.5 0 0 1.5 1.5 k|7.5 0 1 1 1 k|7.5 0 0 5 5 n e`},
+// World 6: Under Water
+{name:'Sığ Sular',tip:'Su altındasın! Zıpladıktan sonra bir daha bas: kulaç atıp daha uzağa gidersin.',par:80,th:'shallows',g:15,swim:1,map:`
+4 0 0 3 3 n|5 0 0 3 3 n|8 0 0 3 3 n|9 0 0 3 3 n c|*-2 -5 0 1 1 n g|R
+6.5 0 1 .7 .7 k|5 0 3 .7 .7 k|11.5 0 0 .7 .7 k|7 1.5 0 .7 .7 k|12 -1.5 0 3 3 n c|*-2 5.5 1 1 1 n g|L
+6 0 3 1 1 n|6 0 3 .7 .7 n|10.5 0 -1 .7 .7 k|6.5 0 0 .7 .7 k|10.5 0 0 .7 .7 n|6.5 0 0 3 3 n c|*-2 -6 1 1 1 n g|R
+11.5 0 0 .7 .7 k|6 0 3 .7 .7 k|6.5 2 0 .7 .7 k|12 -1.5 0 .7 .7 k|10 0 2 .7 .7 k|12.5 0 0 5 5 n e`},
+{name:'Mercan Bahçesi',tip:'İkinci zıplayışı en tepedeyken yaparsan en yükseğe çıkarsın.',par:105,th:'coral',g:15,swim:1,map:`
+7 0 0 .7 .7 k|12 0 0 .7 .7 k|7 1.5 1 .7 .7 k|10.5 -1.5 1 .7 .7 k|6.5 0 3 3 3 n c|*-2 5.5 1 1 1 n g|L
+12 0 0 .7 .7 k|7 0 1 .7 .7 k|12 0 0 .7 .7 n|6.5 0 0 1 2 m3,3.6|7 0 0 .7 .7 k|11 0 1 3 3 n c|*-2 -6 2 1 1 k g|R
+6 0 3 .7 .7 k|6 0 3 .7 .7 k|11 0 0 .7 .7 n|6 0 0 1 2 v2.5,3.6|8 0 2 .7 .7 k|12 0 0 .7 .7 k|7 0 0 3 3 n c|*-2 6 1 1 1 n g|L
+10 2.5 0 .7 .7 k|10 -2.5 0 .7 .7 k|6.5 0 3 .7 .7 n|11.5 0 -1 .7 .7 n|6.5 0 0 .7 .7 k|9.5 0 2 .7 .7 k|11.5 0 0 .7 .7 n|10 0 1 5 5 n e`},
+{name:'Yosun Ormanı',tip:'Dev yosunlara yaslan ve tırman. Tepeden uzağa kulaç at!',par:130,th:'kelp',g:15,swim:1,map:`
+7 0 0 .7 .7 k|2 0 6 2 2 t|7 0 0 .7 .7 k|12.5 0 0 .7 .7 k|2 0 7 1 2 t|7 0 0 3 3 n c|*-2 5.5 1 1 1 n g|L
+12.5 0 0 .7 .7 k|7 0 1 .7 .7 k|12.5 0 0 1 1 k|7 0 0 .7 .7 k|2 0 6 1 1 t|4 2 4 1 1 t|4 -2 4 1 1 t|12.5 0 -1 .7 .7 k|7 0 0 3 3 n c|*-2 -6 2 1 1 n g|R
+12.5 0 0 .7 .7 k|6.5 0 3 .7 .7 k|2 0 7 1 1 t|8 0 0 1 2 m3,3.4|7 0 0 .7 .7 k|2.5 0 6 1 1 t|12.5 0 0 .7 .7 k|7 0 0 3 3 n c|*-2 6 2 1 1 k g|L
+12.5 0 0 .7 .7 k|12.5 0 0 .7 .7 k|2 0 6 1 1 t|5 2 5 1 1 t|12.5 -2 -1 .7 .7 k|12.5 0 0 .7 .7 k|6.5 0 2 .7 .7 k|12.5 0 0 5 5 n e`},
+{name:'Kabarcık Bacaları',tip:'Kabarcıklar seni yukarı taşır. Tepede zıpla, sonra kulaç at!',par:170,th:'bubbles',g:15,swim:1,map:`
+4 0 0 3 3 u7|6.5 0 6 .7 .7 k|6 0 0 2 2 u8|10 0 6 .7 .7 k|6.5 -1 0 1 1 k|12.5 0 0 3 3 n c|*-2 5.5 1 1 1 n g|L
+6 0 0 1.5 1.5 u7|10 0 6 .7 .7 k|10.5 0 0 1.5 1.5 u6|8 0 5 1.5 1.5 u6|10 0 6 .7 .7 k|7 0 0 .7 .7 k|12.5 0 0 .7 .7 k|7 0 0 .7 .7 k|12.5 0 -1 3 3 n c|*-2 -6 2 1 1 n g|R
+6.5 2 0 1 1 u8|10 -2 7 .7 .7 k|12.5 0 0 .7 .7 k|12.5 0 0 .7 .7 n|6 0 0 1 2 m3,3.4|6 0 0 1 1 u8|10 0 7 .7 .7 k|12.5 0 0 .7 .7 k|7 0 0 3 3 n c|*-2 6 2 1 1 k g|L
+12.5 0 0 .7 .7 k|6 0 0 1 1 u6|9 2 5 1 1 u6|9 -2 5 1 1 u6|10 0 6 .7 .7 k|12.5 0 0 .7 .7 k|6.5 0 0 .7 .7 k|12.5 0 0 .7 .7 k|12.5 0 0 5 5 n e`},
+{name:'Denizanaları',tip:'Pembe denizanaları seni fırlatır. Uçarken kulaç atmayı unutma!',par:150,th:'jelly',g:15,swim:1,map:`
+5 0 0 1 1 z|7 0 5 .7 .7 k|12.5 -1 0 .7 .7 k|6.5 0 0 1 1 k|6 0 0 1 1 z|12 0 0 1 1 z|13 0 0 3 3 n c|*-2 -5.5 1 1 1 n g|R
+6 0 0 1 1 z|10 0 6 .7 .7 k|7 0 0 .7 .7 k|7 0 0 1 1 n|10.5 0 0 .7 .7 k|6 0 0 1 1 z|13 -1 0 1 1 n|10.5 0 0 1 1 z|13 2 0 1 1 z|13 -2 0 1 1 z|10 0 6 3 3 n c|*-2 6 1 1 1 n g|L
+12.5 0 0 .7 .7 k|12.5 0 0 .7 .7 k|6 0 0 1 1 z|15 0 0 1 1 z|10 0 7 .7 .7 k|7 0 0 .7 .7 k|12.5 -1 0 1 1 k|7 0 0 .7 .7 n|7 0 0 1 1 A|7 0 0 1 1 B|7 0 0 3 3 n c|*-2 -6 2 1 1 n g|R
+6.5 0 0 1 1 z|14 0 2 .7 .7 z|14 0 2 .7 .7 z|10 0 7 .7 .7 k|12.5 0 0 .7 .7 k|6.5 0 0 .7 .7 z|16 0 0 .7 .7 k|6.5 0 2 .7 .7 k|12.5 0 0 .7 .7 k|12.5 0 0 5 5 n e`},
+{name:'Batık Gemi',tip:'Geminin kapıları kilitli. Anahtarlar yan yollarda saklı.',par:175,th:'wreck',g:15,swim:1,map:`
+7 0 0 3 3 n|*-2 5.5 0 1 1 n|+6 0 1 1 1 n K|12 0 0 6 2 n G|12.5 0 0 3 3 n c|*-2 -5.5 1 1 1 n g|R
+10.5 0 0 .7 .7 k|7 0 0 3 3 n|*-2 -5.5 1 1 1 k|+9.5 0 0 1 1 n K|11.5 0 0 6 1 n G|6.5 1.5 1 .7 .7 n|11.5 -1.5 0 .7 .7 k|7 0 0 3 3 n c|*-2 6 2 1 1 n g|L
+2 0 6 1 1 t|12.5 0 0 3 3 n|*-2 6 0 1 1 n|+6 0 2 1 1 k|+9.5 0 0 1 1 n K|7 0 0 8 1 n G|6.5 0 0 1 2 m3,3.3|7 0 0 .7 .7 k|12.5 0 0 3 3 n c|*-2 -6 2 1 1 k g|R
+10 0 0 1 1 k|6.5 0 0 3 3 n|*-2 -6 2 .7 .7 n|+9 0 0 1 1 n|+6 0 2 1 1 n K|10 0 0 6 1 n G|5 0 0 5 5 n d|8.5 0 2 1.5 1.5 k|11 0 0 .7 .7 k|10 0 0 5 5 n e`},
+{name:'Deniz Kestaneleri',tip:'Dikenli kestaneler sallanıyor. Biri geçsin, sonra koş.',par:140,th:'urchins',g:15,swim:1,map:`
+7 0 0 6 2 n p|10 0 0 1 1 n|7 0 0 8 1 n p|10.5 0 0 3 3 n c|*-2 5.5 1 1 1 n g|L
+10.5 0 0 .7 .7 n|6 0 0 10 1 n pP|6.5 0 2 .7 .7 k|6.5 0 0 7 1 n P|10.5 0 0 3 3 n c|*-2 -6 1 1 1 n g|R
+6 0 0 8 1 bv p|10 0 0 1 1 k|7 0 0 9 1 n Pp|2 0 6 1 1 t|12.5 0 0 .7 .7 k|12.5 0 0 3 3 n c|*-2 6 2 1 1 k g|L
+10.5 0 0 .7 .7 k|6.5 0 2 .7 .7 k|6.5 0 0 13 1 n PPP|10 0 0 1 1 n|6.5 0 0 8 1 bv P|6 0 0 .7 .7 k|10.5 0 0 5 5 n e`},
+{name:'Akıntı',tip:'Akıntıyla koşarsan uçarsın. Hızlıyken kulaç atmak seni çok uzağa götürür!',par:110,th:'current',g:15,swim:1,map:`
+4 0 0 8 2 b^|12.5 0 0 .7 .7 k|12.5 0 0 .7 .7 k|10.5 0 0 1 1 n|6 0 0 7 2 bv|7 0 0 4 1 h|14 0 0 3 3 n c|*-2 -5.5 1 1 1 n g|R
+6 0 0 6 1 b>|9.5 0 0 6 1 b<|7 0 0 .7 .7 k|6 0 0 4 1 h|14 0 0 1 1 k|7 0 0 3 3 n c|*-2 6 1 1 1 n g|L
+5 0 0 9 2 bv j|8.5 0 0 5 1 b^|8.5 0 1 1.5 1.5 k|5 0 0 4 1 h|8.5 0 3 1.5 1.5 k|8.5 0 0 1.5 1.5 k|5 0 0 3 3 n c|*-2 -6 2 1 1 k g|R
+6 0 0 12 2 bv j|8.5 0 0 4 1.5 h|10.5 0 0 4 1 h|11.5 0 0 .7 .7 k|6.5 0 3 .7 .7 k|10 0 0 5 1 b>|11.5 0 0 5 5 n e`},
+{name:'Karanlık Hendek',tip:'Denizin dibi çok karanlık. Yavaş git, ileriyi dikkatle ara.',par:135,th:'trench',g:15,swim:1,fog:[4,21],map:`
+7 1.5 0 .7 .7 k|12 -2.5 0 .7 .7 k|6.5 1.5 2 .7 .7 k|12.5 0 0 .7 .7 k|7 -1.5 0 3 3 n c|*-2 5.5 1 1 1 n g|L
+12.5 2.5 0 .7 .7 k|7 -2.5 1 .7 .7 k|10 0 2 .7 .7 n|6.5 0 0 1 2 m3,3.3|6.5 0 0 1 1 r|7.5 0 1 .7 .7 k|12.5 0 0 3 3 n c|*-2 -6 2 1 1 k g|R
+7 0 0 10 1 n p|11.5 2 0 .7 .7 k|12.5 -2.5 0 .7 .7 k|2 0 6 1 1 t|12 0 0 1 1 A|6.5 0 2 1 1 B|7 0 0 .7 .7 k|12 0 0 3 3 n c|*-2 6 2 1 1 n g|L
+12.5 0 0 .7 .7 k|6.5 0 0 1 1 r|8 0 1 1 1 r|7 2 1 .7 .7 k|12.5 -2 0 1 1 k|6.5 0 0 1 1 z|14 0 4 .7 .7 k|7 0 0 9 1 n P|6.5 0 2 .7 .7 k|12.5 0 0 5 5 n e`},
+{name:'Kayıp Şehir',tip:'Denizin dibindeki eski şehir. Su altında öğrendiğin her şey burada!',par:255,th:'atlantis',g:15,swim:1,map:`
+11.5 0 0 .7 .7 k|6.5 0 3 .7 .7 k|7 0 0 10 2 n pp|10.5 0 0 .7 .7 n|6.5 0 0 1.5 1.5 u7|9.5 0 6 .7 .7 n|7 0 0 3 3 n c|*-2 -6 2 1 1 k g|R
+7 0 0 12 2 n j|8.5 0 0 3 3 n|*-2 -6 1 1.5 1.5 n|+7 0 1 1.5 1.5 k|+7.5 0 0 1.5 1.5 n K|7 0 0 7 1 n G|5 0 0 1 2 m3,3.3|7 0 0 .7 .7 k|12.5 0 0 3 3 n c|*-2 6 2 1 1 n g|L
+6 0 0 1 1 z|14 0 0 1 1 z|10 0 6 .7 .7 k|12 0 0 .7 .7 n|6.5 0 0 1 1 s|6.5 0 0 1 1 S|7 0 0 5 5 n d|9 0 2 3 3 n c|L
+2 0 6 1 1 t|5 2 5 1 1 t|12.5 -.5 0 .7 .7 k|12.5 0 0 .7 .7 k|7 0 0 .7 .7 k|10.5 -1 0 .7 .7 k|5 0 0 4 1 h|14.5 0 0 .7 .7 k|6.5 0 1 1 1 r|8 0 1 1 1 r|11.5 0 1 3 3 n c|*-2 6 2 1 1 k g|L
+6.5 0 0 2 2 o3,4.2|12 0 0 .7 .7 n|9 0 2 1 1.5 O3.5,4.6|10 0 3 .7 .7 n|7 0 0 1 1 A|6.5 0 2 1 1 B|7 0 0 12 1 n PPp|11.5 0 0 3 3 n c|R
+12 0 0 1 1 k|12 0 0 1 1 k|5.5 0 3 .7 .7 k|5 0 0 11 1.5 bv j|8.5 0 0 1.5 1.5 n|6.5 0 0 1 1 u8|8.5 0 7 .7 .7 k|11.5 0 0 .7 .7 k|12.5 0 0 5 5 n e`},
+// World 7: Candy Land
+{name:'Lolipop Yolu',tip:'Yaylı şekere basman yeter, seni bir sonraki bloğa o fırlatır!',par:75,th:'lollipops',map:`
+2 0 0 2 2 q3|10 0 0 3 3 n|3 0 0 2 2 n|2 0 0 2 2 q4|9 0 4 3 3 n c|*-2 4 0 1 1 n g|L
+3.5 0 0 .7 .7 n|2.5 0 0 1.5 1.5 q3|11 0 0 1.5 1.5 q4|10 0 5 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 1 0 .7 .7 k|3.5 1 0 1 1 n|3.5 0 0 3 3 n c|*-2 -4.2 0 1 1 n g|R
+3 0 0 1 1 q3|12 3 0 1 1 q3|12 -3 0 1 1 q5|10 0 6 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 -1 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 1 0 .7 .7 n|3.5 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 n|3.5 0 0 1 1 q3|14 0 0 .7 .7 k|3.5 1 0 .7 .7 k|3.5 1 0 .7 .7 k|3.5 -1 0 .7 .7 n|3.5 1 0 .7 .7 k|3.5 0 0 .7 .7 k|2.5 0 1 1.5 1.5 q6|12 0 6 .7 .7 k|3.5 0 0 5 5 n e`},
+{name:'Jöle Tepeleri',tip:'Jöleler zıplatır, yaylar fırlatır. Nereye düşeceğine bak!',par:90,th:'jello',map:`
+2 0 0 1 1 z|3 0 3 .7 .7 n|3.5 1 0 1 1 n|2 0 0 2 2 q3|10 0 0 1 1 z|4 0 3 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 3 3 n c|*-2 -4 0 1 1 n g|R
+2.5 0 0 1 1 z|4 0 2 1.5 1.5 q4|11 0 3 1 1 z|4.5 0 0 1 1 z|4 0 3 .7 .7 k|3.5 1 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 -1 0 .7 .7 k|3.5 -1 0 1 1 n|3.5 0 0 .7 .7 k|3.5 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+3 0 0 1 1 q3|11 0 0 1 1 z|4 0 2 1 1 q3|11 0 0 1 1 z|4 0 3 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 1 0 .7 .7 k|3.5 1 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 1 1 n|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 1 0 .7 .7 k|3.5 -1 0 .7 .7 k|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 k g|R
+3.5 1.5 0 1 1 z|4.5 -1.5 1 1 1 z|4 0 3 .7 .7 k|3.5 1 0 .7 .7 n|3 0 0 1 1 q5|12 0 5 1 1 z|4 0 3 .7 .7 k|3.5 1 0 1 1 k|3.5 1 0 .7 .7 k|3.5 0 0 .7 .7 n|3.5 0 0 2 2 m|3.5 0 0 5 5 n e`},
+{name:'Karamel Gölü',tip:'Karamel ayağına yapışır. Uzun atlamak için önce kenara kadar yürü.',par:80,th:'caramel',map:`
+2 0 0 4 3 y|2.5 0 0 2 2 y|3 0 0 1.5 1.5 q3|10 0 0 4 2 y|3.5 0 0 .7 .7 k|3.5 0 0 1 1 n|3.5 0 0 .7 .7 k|3.5 0 0 3 3 n c|*-2 4 0 1 1 y g|L
+3 0 0 7 2 y j|2.5 0 0 4 1 h|6 0 0 2 2 y|3 0 0 1 1 q4|11 0 3 1.5 1.5 y|3.5 0 0 .7 .7 k|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 2 1 y|2.5 1.5 0 2 1 y|3 -1.5 0 1.5 1.5 y|3 0 0 1.5 1.5 k|3.5 0 0 5 1 bv|3 0 0 2 2 y|2.5 0 0 2 2 m2.6,3.4|3 0 0 3 3 n c|*-2 4.2 0 1 1 k g|L
+3 0 0 7 1 y j|2.5 0 0 1.5 1.5 q3|12 0 0 2 1 y|2.5 0 0 1 1 k|3.5 0 0 .7 .7 k|2.5 0 1 2 2 y|3 0 0 1.5 1.5 k|3.5 0 0 5 5 n e`},
+{name:'Kırmızı Mavi',tip:'Her zıplayışında kırmızı ve mavi bloklar yer değiştirir. Saydam olana atla!',par:70,th:'swap',map:`
+2 0 0 3 3 n|2.5 0 0 2 2 F|2.5 0 0 2 2 E|2.5 0 0 2 2 F|2.5 0 0 3 3 n c|*-2 4 0 1 1 n g|L
+3.5 0 0 1 1 F|3.5 0 0 1.5 1.5 E|2.5 0 1 1.5 1.5 F|3 0 0 1.5 1.5 n|3.5 0 0 3 1 E|3.5 0 0 1.5 1.5 F|3.5 0 0 3 3 n c|*-2 -4.2 0 1 1 E g|R
+3.5 1 0 1 1 E|2.5 -1 1 1.5 1.5 F|3 0 0 1 1 E|2.5 0 1 1 1 F|3 0 0 1 1 n|3.5 0 0 1 1 E|3.5 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+2 0 3 2 2 t|3.5 0 0 1 1 E|3.5 0 0 1 1 F|2.5 0 1 1.5 1.5 E|2.5 0 1 1.5 1.5 F|3.5 0 0 1 1 n|3.5 0 0 4 1 E|3 0 0 .7 .7 F|3.5 0 0 5 5 n e`},
+{name:'Kurabiye Köprüsü',tip:'Kurabiyeler ufalanıyor! Renkler uymuyorsa sağlam blokta bir kez yerinde zıpla.',par:65,th:'cookies',map:`
+3 0 0 .7 .7 k|3.5 0 0 1.5 1.5 k|3 0 0 1 1 k|3 0 0 2 1 k|2x3.5 0 0 2 1 k|3 0 0 3 3 n c|*-2 -4 0 1 1 k g|R
+3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3 0 1 1.5 1.5 n|3.5 0 0 1 1 F|3.5 0 0 1 1 E|3.5 0 0 .7 .7 k|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 k g|L
+3 0 0 2 1 k|3x3.5 0 0 2 1 k|3.5 0 0 1 1 n|2.5 0 1 1.5 1.5 E|2.5 0 1 1.5 1.5 F|3 0 0 1 1 n|2.5 0 0 1 1 q3|13 0 0 3 3 n c|*-2 -4.2 1 1 1 k g|R
+3.5 1.5 0 .7 .7 k|3.5 -1.5 0 .7 .7 k|2.5 0 1 .7 .7 k|3.5 0 0 .7 .7 k|3 0 1 1.5 1.5 n|3.5 0 0 1 1 F|3.5 0 0 1 1 E|3.5 0 0 .7 .7 k|3.5 0 0 5 5 n e`},
+{name:'Dondurma Dağı',tip:'Dondurma buz gibi kayar. Yaylara tam ortadan gir.',par:80,th:'icecream',map:`
+3.5 0 0 5 2 i|3 0 1 3 2 i|2.5 0 0 1.5 1.5 q4|9 0 4 6 2 i|3 0 1 1.5 1.5 i|3.5 0 0 3 3 n c|*-2 4 1 1 1 n g|L
+3 0 1 2 1 i|3 0 1 2 1 i|2 0 3 2 2 t|3.5 0 0 6 1 i|3 0 0 1 1 q4|11 0 4 .7 .7 k|3.5 1 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 -1 0 .7 .7 k|3.5 0 0 .7 .7 n|3.5 0 0 3 3 n c|*-2 4.2 1 1 1 i g|L
+3.5 0 0 9 1 i j|2.5 0 1 2 1 i|3 1 1 2 1 i|3 -1 1 1.5 1.5 i|3.5 0 0 .7 .7 k|3 0 0 1 1 q5|12 0 5 3 3 n c|*-2 4.2 1 1 1 k g|L
+3.5 0 0 5 1 i|3.5 0 0 5 1 i|2.5 0 1 2 1 i|2.5 0 1 2 1 i|2 0 4 1 1 t|3.5 0 0 6 1 i p|3 0 0 1 1 k|3.5 0 0 5 5 n e`},
+{name:'Dev Sakız Topu',tip:'Arkandan dev bir sakız topu yuvarlanıyor. Durma, kaç!',par:85,th:'gumball',chase:2.9,big:'ball',map:`
+2 0 0 6 3 n|2.5 0 0 6 3 n j|2 0 -1 4 3 n|3 0 0 3 3 n|2.5 0 0 7 2 n j|3 0 0 3 3 n c|*-2 -4 0 1 1 n g|R
+3 0 0 4 2 n|3 0 1 3 2 n|2 0 0 4 1 h|6 0 0 4 3 n|3 0 0 1 1 k|3.5 0 0 2 2 k|3.5 0 0 10 2 n jj|3 0 0 3 3 n c|*-2 4 0 1 1 n g|L
+3.5 0 0 .7 .7 k|3.5 1.5 0 .7 .7 k|3.5 -1.5 0 .7 .7 n|2 0 0 2 2 q3|12 0 0 5 3 n|3 0 1 3 2 n|3 0 1 3 2 n|3.5 0 0 6 1 n|3.5 0 0 3 3 n c|*-2 -4.2 0 1 1 k g|R
+3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 1 1 n|3.5 1 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 -1 10 2 n jj|2 0 0 4 1 h|5.5 0 0 4 2 n|3.5 0 0 2 1 k|3.5 0 0 2 1 n|2.5 0 0 2 2 q4|12 0 2 5 5 n e`},
+{name:'Şekerleme Makinesi',tip:'Bantlar dönüyor, renkler değişiyor. Önce bak, sonra zıpla.',par:100,th:'sweetshop',map:`
+2.5 0 0 6 2 bv|3 0 0 2 2 n|2 0 0 5 5 n d|2.5 0 0 1.5 1.5 F|3 0 0 1.5 1.5 E|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 n g|L
+3 0 0 5 1 b>|3.5 0 0 .7 .7 k|3.5 1 0 .7 .7 n|3.5 -1 0 .7 .7 k|3.5 0 0 .7 .7 k|3 0 0 6 1 bv|3 0 0 1 1 q3|12 0 0 6 1 bv|3.5 0 0 .7 .7 k|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 5 5 n d|2 0 0 2 2 n|3.5 0 0 3 1 F|3.5 0 0 3 1 E|2.5 0 1 1 1 F|3.5 0 0 4 1 b^|5 0 0 .7 .7 k|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 k g|L
+3.5 0 0 9 1 bv j|2.5 0 0 1 1 k|3 0 0 1 1 q4|12 0 3 2 2 n|2 0 0 5 5 n D|2.5 0 0 1 1 n|3 0 0 1 1 F|3 0 0 1 1 E|3 0 0 5 1 b<|3 0 0 5 5 n e`},
+{name:'Pamuk Şeker Bulutları',tip:'Yaydan halkaya, halkadan buluta. Hareket eden bloğu bekle, sonra yaya bas.',par:105,th:'cottonCandy',map:`
+3 0 0 1 1 r|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 -1 0 .7 .7 k|3.5 1 0 .7 .7 k|3.5 0 0 1 1 n|3.5 0 0 .7 .7 k|3.5 1 0 .7 .7 n|2.5 0 0 1.5 1.5 q3|11 0 0 1 1 r|4 0 0 .7 .7 k|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3 0 0 2 2 m2.6,3.4|3.5 0 0 .7 .7 n|2.5 0 0 1 1 q4|12 0 2 2 2 m2,3.6|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 -1 0 1 1 n|3.5 0 0 .7 .7 k|2.5 1.5 1 1.5 1.5 r|3 -1.5 1 1 1 r|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 k g|L
+4 0 0 1 1 r|3.5 0 0 1 1 r|3 0 1 1 1 q3|13 0 0 1 1 q3|13 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 1 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 1 0 1 1 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 1 0 .7 .7 k|3.5 -1 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 1 0 .7 .7 k|3.5 -1 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 1 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 n|2.5 0 0 1.5 1.5 q3|12 0 0 1 1 A|3 0 1 1 1 B|3 0 0 1 1 r|3 1 1 1 1 r|3 -1 1 1 1 r|3 0 1 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 -1 0 .7 .7 k|3.5 0 0 .7 .7 n|3.5 1 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 5 5 n e`},
+{name:'Pasta Kalesi',tip:'Kat kat bir pasta! Anahtarları topla, en tepeye tırman.',par:150,th:'cake',map:`
+3 0 0 1 1 q3|12 0 0 2 2 n|2 0 0 5 5 n d|2.5 0 0 1.5 1.5 k|3 0 0 3 3 n|*-2 -4.2 0 1 1 k|+2 0 1 1.5 1.5 n K|3.5 0 0 6 2 n G|3 0 0 1 1 n|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 k g|L
+3 0 0 1 1 F|3 0 0 1 1 E|3 0 1 1 1 F|3.5 0 0 1 1 k|3 0 0 1 1 q4|12 0 4 .7 .7 k|3.5 0 0 12 2 n jj|2.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 6 2 i p|3 0 0 1.5 1.5 q3|11 0 0 1 1 z|4 0 3 .7 .7 k|3.5 -1 0 .7 .7 k|3.5 1 0 .7 .7 k|3.5 0 0 2 1 k|2x3.5 0 0 2 1 k|3.5 0 0 .7 .7 k|3.5 0 0 3 3 n c|L
+2 0 4 1 1 t|2.5 1.5 3 1 1 t|3.5 -1.5 0 1 1 E|3.5 0 0 1 1 F|2.5 0 1 1 1 E|3.5 0 0 6 1 bv|3 0 0 1 1 q5|12 0 4 3 3 n c|*-2 4.2 1 1 1 k g|L
+3.5 0 0 3 3 n|*-2 4.2 0 1 1 E|+3 0 0 1 1 F|+3 0 0 1 1 n K|3.5 0 0 6 1 n G|3 0 0 2 2 m2.6,3.4|2.5 0 0 1 1 n|3 0 0 10 1 n PP|3 0 0 3 3 n c|R
+3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 n|3 0 0 1 1 q3|12 2.5 0 1 1 q3|12 -2.5 0 1 1 q5|11 0 5 .7 .7 k|3.5 -1 0 .7 .7 n|3.5 0 0 .7 .7 k|3 0 1 1 1 n|3.5 0 0 3 1 F|3.5 0 0 1 1 E|3.5 0 0 5 5 n e`},
+// World 8: Pirate Bay
+{name:'Halatlar',tip:'Halata doğru zıpla, kendiliğinden tutunursun. Bırakmak için bir daha zıpla.',par:70,th:'harbor',map:`
+2 0 0 3 3 n|2 0 0 12 1 x2|2 0 0 3 3 n|2 0 0 10 1 x1.5|2 0 0 3 3 n c|*-2 -4 0 1 1 n g|R
+4 0 0 .7 .7 k|2 0 1 14 1 x3|2.5 0 0 .7 .7 k|4 0 0 .7 .7 k|3.5 .5 0 1.5 1.5 k|2 0 1 9 1 x1.5|2 0 0 9 1 x1.5|2.5 0 0 3 3 n c|*-2 4.2 0 1 1 n g|L
+3 0 0 2 1 n|2 0 0 12 1 x2|3 0 1 1 1 n|3.5 0 0 1 1 k|2.5 0 1 1 1 k|2 0 1 12 1 x4|2.5 0 0 1 1 n|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 k g|R
+4 0 0 .7 .7 k|2.5 0 0 10 1 x1.5|2.5 1.2 0 10 1 x1.5|2.5 -1.2 0 10 1 x1.5|2.5 0 0 .7 .7 k|4 0 0 .7 .7 k|2 0 1 12 1 x2|3 0 1 .7 .7 k|4 0 0 5 5 n e`},
+{name:'Palmiye Adası',tip:'Palmiye kütükleri incecik. Kumdan kuma, kütükten kütüğe!',par:90,th:'beach',map:`
+2.5 0 0 3 3 n|3 0 0 1 1 n|3 1.5 0 1 1 n|2.5 -1.5 1 1 1 n|3 0 0 2 2 m2.6,3.6|3 0 0 3 3 n c|*-2 4.2 0 1 1 n g|L
+4 0 0 5 .7 n|3.5 0 0 .7 .7 k|3 0 1 1 1 k|2 0 4 1 1 t|2 0 0 12 1 x4|2.5 0 0 .7 .7 k|4 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 .7 .7 n|3 0 0 1 2 m3,3.3|2.5 0 0 1 2 m3,3.5|3 0 0 .7 .7 n|2.5 0 1 4 1 n|2.5 0 0 4 .7 k|2.5 0 1 1.5 1.5 n|3.5 0 0 3 3 n c|*-2 4.2 0 .7 .7 n g|L
+2 0 4 1 1 t|3.5 0 0 .7 .7 k|4 0 0 .7 .7 k|3.5 0 0 .7 .7 k|2 0 1 11 1 x3|2.5 0 0 .7 .7 n|3.5 0 0 1 2 f2.5,3.6|5 0 0 .7 .7 k|4 0 0 5 5 n e`},
+{name:'Top Ateşi',tip:'Korsan gemileri ateş ediyor! Gülle geçince koş ya da üstünden zıpla.',par:125,th:'cannons',map:`
+2 0 0 6 3 n q|2.5 0 0 2 2 n|3 0 0 8 2 n qq|3 0 0 2 2 n|3.5 0 0 3 3 n c|*-2 -4 0 1 1 n g|R
+4 0 0 9 2 n qq|3 0 1 .7 .7 k|3.5 0 0 7 1 n q|3.5 0 0 .7 .7 k|3.5 0 0 8 2 n Qq|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 k g|L
+3 0 0 7 1 bv q|3 0 0 1 1 k|2 0 0 11 1 x2|2.5 0 0 11 2 n qqj|3 0 0 .7 .7 k|4 0 0 7 1 i q|4 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 .7 .7 k|3.5 0 0 12 1 n QQQ|3 0 0 1 1 n|2 0 3 2 2 t|3.5 0 0 9 1 n QQ|2.5 0 1 1 1 k|3.5 0 0 8 2 n qqq|3.5 0 0 5 5 n e`},
+{name:'Gemi Direkleri',tip:'Direklere tırman, serenlerin üstünde dengeni koru.',par:90,th:'masts',map:`
+2 0 4 1 1 t|3 0 0 4 .7 n|2.5 0 0 .7 .7 n|2 0 4 1 1 t|3.5 0 0 5 .7 n|3.5 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+4 0 0 .7 .7 k|4 0 0 .7 .7 k|2 0 4 1 1 t|2.5 1.5 4 1 1 t|2 0 0 12 1 x3|2.5 0 0 5 .7 n|4 0 0 .7 .7 k|4 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+2 0 5 1 1 t|3.5 0 0 1 1 n|2.5 0 1 4 .7 n|3 0 1 1.5 1.5 k|2 0 4 1 1 t|3.5 0 -1 .7 .7 n|3.5 0 0 1 2 m2.6,3.4|3.5 0 0 3 3 n c|*-2 4.2 1 .7 .7 n g|L
+4 0 0 5 .5 n|2 0 4 1 1 t|2.5 0 0 10 1 x2|2.5 0 0 6 .7 n q|2 0 4 1 1 t|2.5 -1.5 3 1 1 t|3.5 0 0 1 1 k|4 0 0 .7 .7 k|4 0 0 5 5 n e`},
+{name:'Hazine Mağarası',tip:'Mağara altın dolu ama kapılar kilitli. Anahtarları topla!',par:120,th:'treasure',map:`
+3 0 0 9 2 n j|4 0 0 3 3 n|*-2 4 0 1.5 1.5 k|+2 0 1 1.5 1.5 n K|3.5 0 0 6 2 n G|3 0 0 1.5 1.5 n|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 1 1 k|3.5 0 0 3 3 n|*-2 -4.2 1 1 1 n|+2.5 0 1 1.5 1.5 k|+3 0 0 1 1 n K|3.5 0 0 10 2 n Gqq|3 0 0 2 2 k|2 0 1 11 1 x2|2.5 0 0 3 3 n c|*-2 4.2 0 1 1 k g|L
+3 0 0 7 1 n j|2.5 0 0 1 1 k|2.5 0 1 1 1 n|3 0 0 2 2 s|2.5 0 0 2 2 S|2 0 4 1 2 t|3.5 0 0 10 1 n jj|2.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 3 3 n|*-2 -4.2 0 1 1 k|+2 0 0 1.5 1.5 k|+3.5 0 0 1 1 n K|3.5 0 0 6 1 n G|2.5 0 1 1.5 1.5 k|3 0 0 12 1 n jj|2.5 0 0 12 1 x3|2.5 0 0 1 1 n|3 0 0 5 5 n e`},
+{name:'Dalgalı Deniz',tip:'Sandallar dalgada inip kalkıyor. Sana yaklaşınca atla.',par:150,th:'rough',map:`
+3 0 0 3 2 v1.2,3.2|3 0 0 3 2 v1.2,3|4 0 0 .7 .7 n|3 0 0 2 2 m2.6,3.6|4 0 0 3 3 n c|*-2 4 0 1 1 n g|L
+3.5 0 0 2 2 v1.2,2.8|3 0 0 1 2 m3,3.3|4 0 0 .7 .7 n|4.5 0 0 2 2 o2.2,3.8|4.5 0 0 .7 .7 n|3 0 0 2 2 v1.2,2.6|4 0 0 3 3 n c|*-2 -4.2 0 1 1 k g|R
+3 0 0 1 2 m3,3.2|3 0 0 1 2 m3,3.1|4 0 0 1 1 k|2 0 1 12 1 x2|2.5 0 0 .7 .7 k|4 0 0 .7 .7 n|3 0 0 2 1 v1.3,2.6|3 0 0 2 1 v1.3,2.5|4 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+4.5 0 0 1 1.5 o2.2,3.6|6 0 0 1 1.5 o2.2,3.6|4.5 0 0 .7 .7 k|4 0 0 .7 .7 n|3 0 0 1 2 f2.5,3.3|5 0 0 1 2 m3,3.2|3.5 0 0 1 1 k|4 0 0 5 5 n e`},
+{name:'Yuvarlanan Kaya',tip:'Hazineyi alınca dev kaya yuvarlandı! Arkana bakma, koş!',par:80,th:'boulder',chase:3.2,big:'ball',map:`
+2.5 0 0 8 3 n w|2.5 0 0 4 2 n|2.5 0 1 4 2 n|2 0 0 12 1 x3|2 0 0 6 3 n|2.5 0 0 3 3 n c|*-2 -4 0 1 1 n g|R
+3.5 0 0 4 1 n|3 0 0 1.5 1.5 k|2.5 0 1 2 2 k|3 0 0 10 2 n jj|2.5 0 0 2 2 n|3.5 1 0 2 2 k|3.5 -1 0 1.5 1.5 k|4 0 0 3 3 n c|*-2 4.2 0 1 1 n g|L
+4 0 0 1.5 1.5 k|2 0 1 13 1 x3|2 0 0 5 2 n|2 0 0 4 1 h|6 0 0 3 2 n|4 0 0 6 1 n|3.5 0 0 2 1 k|3.5 0 0 2 1 k|4 0 0 3 3 n c|*-2 -4.2 0 1 1 k g|R
+3 0 0 .7 .7 k|3.5 0 0 1 1 k|3 0 1 1.5 1.5 k|2 0 0 11 1 x2.5|2.5 0 0 4 2 n|2 0 0 2 2 q4|13 0 2 4 2 n|3.5 0 0 9 1 n j|2.5 0 0 2 1 k|4 0 0 5 5 n e`},
+{name:'Kaptanın Tuzakları',tip:'Kaptan her yere tuzak kurmuş. Dikenler, çubuklar, gülleler...',par:110,th:'traps',map:`
+2.5 0 0 5 5 n d|2 0 0 2 2 n|3 0 0 2 2 s|2.5 0 0 2 2 S|3 0 0 1 1 n|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 n g|L
+3.5 0 0 8 1 n qq|3 0 0 1 1 k|3.5 0 0 2 2 n|2 0 0 5 5 n D|2.5 0 0 1 1 n|3 0 0 7 2 s|3 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3 0 0 1 1 s|3 0 0 1 1 S|4 0 0 .7 .7 k|2 0 1 11 1 x2|2.5 0 0 9 2 n pq|4 0 0 .7 .7 k|3.5 0 0 6 1 bv q|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 k g|L
+4 0 0 .7 .7 k|3.5 0 0 11 1 n pqp|2.5 0 0 1.5 1.5 n|2 0 0 5 5 i d|2.5 0 0 1 1 n|3 0 0 1.5 1.5 S|3 0 0 1.5 1.5 s|3.5 0 0 8 1 n QQ|3.5 0 0 5 5 n e`},
+{name:'Gece Baskını',tip:'Gece baskını! Fenerler yanıp sönüyor, gülleler karanlıktan geliyor.',par:110,th:'nightRaid',map:`
+3.5 0 0 2 2 A|3.5 0 0 2 2 B|3.5 0 0 7 2 n qq|3 0 0 1 1 A|3.5 0 0 1.5 1.5 n|3.5 0 0 3 3 n c|*-2 -4.2 0 1 1 A g|R
+3.5 0 0 1 1 n|2 0 1 11 1 x2|2.5 0 0 1.5 1.5 n|3.5 0 0 1 1 A|3.5 0 0 1 1 B|3.5 0 0 7 1 n QQ|3.5 0 0 1 1 k|3.5 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+4 0 0 4 1 A|3.5 0 0 4 1 B|2.5 0 0 .7 .7 n|3 0 0 1.5 1.5 q4|12 0 2 .7 .7 k|4 0 0 8 1 n qQ|2.5 0 1 1 1 k|4 0 0 3 3 n c|*-2 -4.2 0 1 1 B g|R
+3.5 0 0 .7 .7 n|3 0 0 1 1 A|2.5 0 1 1.5 1.5 B|3 0 0 1 1 n|2 0 1 12 1 x3|2.5 0 0 1.5 1.5 n|3.5 0 0 10 1 n QqQ|3 0 0 1.5 1.5 A|3 0 0 1 1 B|3.5 0 0 5 5 n e`},
+{name:'Korsan Kalesi',tip:'Kalenin tepesine ulaş! Halatlar, toplar ve iki kilitli kapı var.',par:190,th:'fort',map:`
+3.5 0 0 9 2 n qq|3 0 0 1 1 k|2 0 1 12 1 x2|2.5 0 0 3 3 n|*-2 -4.2 0 1 1 k|+2.5 0 1 1.5 1.5 n K|3.5 0 0 6 2 n G|3 0 0 1 1 n|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 k g|L
+2 0 4 1 1 t|4 0 0 5 1 n|2 0 4 1 1 t|2 0 0 12 1 x3|2.5 0 0 .7 .7 n|3 0 0 2 2 m2.6,3.4|4 0 0 .7 .7 k|4 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3 0 0 1.5 1.5 s|3 0 0 1.5 1.5 S|2.5 0 0 2 2 k|2 0 0 5 5 n D|2.5 0 0 1 1 n|3.5 0 0 10 1 n QQ|3 0 0 1 1 k|4 0 0 3 3 n c|L
+3 0 0 1 1 q4|12 0 3 .7 .7 n|4 0 0 1 1 F|4 0 0 1 1 E|4 0 0 .7 .7 k|2 0 1 10 1 x2|2.5 0 0 10 1 x2|2.5 0 0 .7 .7 k|4 0 0 3 3 n c|*-2 4.2 1 1 1 k g|L
+3.5 0 0 3 3 n|*-2 4.2 0 1 1 A|+3 0 0 1.5 1.5 B|+3 0 0 1 1 n K|3.5 0 0 10 2 n Gqq|3 0 0 2 2 v1.2,2.6|3 0 0 1 1 n|4.5 0 0 1 1.5 o2.2,3.6|4.5 0 0 3 3 n c|R
+3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 11 1 n PQP|3 0 0 1 1 k|2 0 4 1 1 t|3.5 0 0 1 1 k|3.5 0 0 1 1 n|2 0 1 13 1 x3|2.5 0 0 1 1 n|3.5 0 0 9 1 n QQQ|3.5 0 0 5 5 n e`},
+// World 9: Haunted Mansion
+{name:'Görünmez Köprü',tip:'Bloklar sadece yaklaşınca görünür. Parıltıyı takip et!',par:65,th:'hauntedWoods',map:`
+2.5 0 0 2 2 H|2.5 0 0 2 2 H|2.5 1 0 2 2 H|2.5 -1 1 2 2 H|3 0 0 3 3 n c|*-2 -4 0 1 1 n g|R
+3 0 0 1 1 H|3 1.5 0 1 1 H|3 -1.5 0 1.5 1.5 H|2.5 0 1 1 1 n|3 0 0 4 1 H|3 0 0 1 1 H|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 H g|L
+3.5 0 0 1 1 H|3 1.5 0 1 1 H|2.5 -1.5 1 1.5 1.5 H|3 0 0 1.5 1.5 k|3.5 0 0 1 1 H|2 0 4 1 2 t|3.5 0 0 1 1 H|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 H g|R
+3.5 0 0 .7 .7 H|3.5 0 0 1 1 k|3 2 0 1 1 H|3 -2 0 1 1 H|2.5 0 1 1.5 1.5 H|3.5 0 0 1 1 k|3.5 0 0 .7 .7 H|3 0 0 .7 .7 H|3 0 0 5 5 n e`},
+{name:'Bal Kabağı Tarlası',tip:'Çamurlu tarlada acele etme. Kırık bloklarda bekleme!',par:70,th:'pumpkins',map:`
+2.5 0 0 4 2 y|3 0 0 1.5 1.5 k|4 0 0 1 1 k|3.5 0 0 3 1 y|3 0 0 1 1 n|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 n g|L
+3.5 0 0 6 .7 n|2.5 0 0 1 1 k|2.5 0 1 1 1 k|3 0 0 1 1 z|4 0 3 1 1 n|3.5 0 0 2 1 y|3 0 0 1 1 k|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+4 0 0 1 1 k|3.5 0 0 .7 .7 H|3.5 0 0 .7 .7 k|3 0 0 7 1 y j|2.5 0 0 1.5 1.5 k|3 0 0 1 1 q3|12 0 0 1 1 z|4 0 3 .7 .7 k|4 0 0 3 3 n c|*-2 4.2 1 1 1 k g|L
+3.5 1.5 0 .7 .7 k|3.5 -1.5 0 .7 .7 k|2 0 4 1 1 t|3.5 0 0 2 .7 k|2x0 0 0 2 .7 k|3.5 0 0 1 1 y|3 0 0 1 1 n|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 n|3.5 0 0 5 5 n e`},
+{name:'Eski Kütüphane',tip:'Kitaplar yer değiştiriyor! Önce rengi uydur, sonra atla.',par:75,th:'library',map:`
+2 0 3 2 2 t|3.5 0 0 1 1 F|3.5 0 0 1 1 E|3.5 0 0 2 2 n|2 0 3 2 2 t|4 0 0 3 3 n c|*-2 -4.2 1 1 1 E g|R
+3.5 0 0 1 1 E|3.5 0 0 1 1 F|2.5 0 1 1.5 1.5 E|3 0 0 1 1 n|2 0 4 1 2 t|3.5 0 0 1 1 k|3.5 0 0 1 1 k|3.5 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+3 1.5 0 1 1 F|3 -1.5 0 1 1 E|2.5 0 1 1.5 1.5 F|2 0 4 1 1 t|3 0 0 3 1 E|3 0 0 1 1 F|3.5 0 0 1 1 n|3.5 0 0 1 1 k|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 F g|R
+3.5 0 0 .7 .7 n|3 0 0 1 1 E|2.5 0 1 1 1 F|3 0 0 1 1 E|2.5 0 1 1 1 F|2.5 0 0 1 1 n|2 0 5 1 1 t|3.5 0 0 1 1 E|3.5 0 0 1 1 F|3.5 0 0 5 5 n e`},
+{name:'Hayalet Geliyor',tip:'Arkandaki hayalet seni yakalamasın. Hiç durma!',par:75,th:'ghostHall',chase:3.2,big:'ghost',map:`
+2 0 0 6 3 n|2.5 0 0 4 2 n|2.5 0 1 3 2 n|3 0 0 2 2 n|3 0 0 2 2 k|3 0 0 3 3 n c|*-2 -4 0 1 1 n g|R
+3.5 0 0 2 2 H|3 0 0 1 1 H|2.5 0 1 2 2 n|3.5 0 0 2 1 k|2x3 0 0 2 1 k|3.5 0 0 7 2 n j|3 0 0 2 2 n|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 n g|L
+4 0 0 2 1 k|3.5 0 0 1.5 1.5 k|2.5 0 1 .7 .7 k|4 0 0 2 2 H|3.5 1 0 2 2 H|3.5 -1 0 2 2 k|2 0 0 4 1 h|6 0 0 3 2 n|4 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 .7 .7 k|3.5 0 0 1 1 k|4 0 0 2 1 H|2.5 0 0 9 1.5 n j|2.5 0 1 2 1 k|2.5 0 1 2 1 k|2.5 0 0 1.5 1.5 q3|12 0 0 3 2 n|3.5 0 0 2 1 H|3 0 0 1.5 1.5 k|3.5 0 0 5 5 n e`},
+{name:'Ayna Salonu',tip:'Aynalar karışık: biri kırmızı, biri mavi, biri görünmez.',par:95,th:'mirrors',map:`
+3.5 0 0 1 1 F|3.5 0 0 1.5 1.5 E|3.5 0 0 2 2 H|3 0 0 1.5 1.5 A|3.5 0 0 1.5 1.5 B|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 H g|L
+3 0 0 1 1 H|3.5 0 0 1 1 H|3 0 0 1 1 E|3 0 0 1 1 F|3.5 0 0 1 1 n|3 0 0 2 1 A|3 0 0 2 1 B|3.5 0 0 3 3 n c|*-2 -4.2 0 1 1 E g|R
+3.5 1.5 0 1 1 E|3.5 -1.5 0 1 1 F|3 0 0 1.5 1.5 H|3 0 0 1 1 q4|12 0 2 2 2 H|3 0 0 1 1 A|2.5 0 1 1.5 1.5 B|3 0 0 1 1 H|4 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+3.5 0 0 .7 .7 H|3.5 0 0 1 1 F|2.5 0 1 1 1 E|3 0 0 1 1 F|3 0 0 1 1 H|3.5 0 0 1 1 A|3 0 0 1 1 B|3.5 0 0 1 1 n|3 0 0 3 1 E|3 0 0 1 1 F|3.5 0 0 5 5 n e`},
+{name:'Örümcek Ağı',tip:'Ağlar ayağına yapışır. Örümcek ipine tutunup kay!',par:75,th:'cobwebs',map:`
+2.5 0 0 3 2 y|3.5 0 0 1 1 k|2 0 1 11 1 x2|2.5 0 0 3 2 y|3.5 0 0 1.5 1.5 k|4 0 0 3 3 n c|*-2 -4.2 0 1 1 y g|R
+4 0 0 .7 .7 k|2 0 1 10 1 x2|2.5 1 0 10 1 x2|2.5 0 0 2 2 y|3.5 0 0 .7 .7 H|3.5 0 0 1 1 k|2 0 4 1 1 t|4 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+3.5 0 0 6 1 y j|2.5 0 0 1 1 k|2 0 1 12 1 x3|2.5 0 0 2 1 y|3 1.5 0 1 1 y|3 -1 0 1 1 k|3.5 0 0 .7 .7 n|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 k g|R
+4 0 0 .7 .7 k|2 0 1 10 1 x2|2.5 -1.2 0 9 1 x1.5|2.5 1.2 0 9 1 x1.5|2.5 0 0 2 1 y|3.5 0 0 .7 .7 k|4 0 0 .7 .7 H|3 0 0 2 1 y|3 0 0 .7 .7 k|4 0 0 5 5 n e`},
+{name:'Gece Yarısı Saati',tip:'Saat on ikiyi vuruyor! Sarkaçların arasından geç.',par:130,th:'midnight',map:`
+3.5 0 0 9 2 n pP|2.5 0 0 1 1 n|3 0 0 6 2 bv p|3 0 0 1.5 1.5 A|3.5 0 0 1.5 1.5 B|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 n g|L
+3.5 0 0 .7 .7 k|3.5 0 0 10 1 n PP|2.5 0 1 1 1 k|3 0 0 5 5 n D|2.5 0 0 1.5 1.5 n|3 0 0 7 1 bv P|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 .7 .7 n|4.5 0 0 1 1.5 o2.2,3.6|4.5 0 0 .7 .7 n|3.5 0 0 8 1 i p|3 0 0 1 1 H|3.5 0 0 10 1 n pPp|2 0 4 1 1 t|3.5 0 0 3 3 n c|*-2 4.2 1 1 1 k g|L
+3.5 0 0 .7 .7 n|3 0 0 1 1 A|3 0 0 1 1 B|3 0 0 .7 .7 n|3.5 0 0 13 1 n PPP|2.5 0 0 1.5 1.5 k|3.5 0 0 9 1 bv PP|2.5 0 0 1.5 1.5 n|3.5 0 0 5 5 n e`},
+{name:'Mahzen',tip:'Mahzen zifiri karanlık. Dikenlere dikkat, anahtarları kaçırma.',par:110,th:'crypt',fog:[4,18],map:`
+3.5 1 0 1.5 1.5 n|3 -1 0 2 2 s|3.5 0 0 3 3 n|*-2 -4 0 1 1 n|+2.5 0 0 1 1 n K|3.5 0 0 6 2 n G|3 0 0 1 1 k|4 0 0 3 3 n c|*-2 4.2 0 1 1 n g|L
+3.5 1.5 0 1 1 n|3 -1.5 0 1 1 k|2.5 0 1 1 1 n|3 0 0 5 2 s|2.5 0 0 2 2 n|3.5 0 0 9 1 n j|2.5 0 0 1.5 1.5 k|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 3 3 n|*-2 -4.2 0 1 1 n|+2.5 0 0 1.5 1.5 s|+3 0 1 1 1 n K|3.5 0 0 8 1 n G|3 0 0 1.5 1.5 S|3 0 0 1.5 1.5 s|2 0 4 1 1 t|3.5 0 0 1 1 k|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 k g|L
+3.5 2 0 1 1 k|3.5 -2 0 1 1 k|2.5 0 1 1.5 1.5 n|3 0 0 9 1 n pp|3 0 0 1 1 n|3 0 0 1 1 S|3 0 0 4 1 s|2.5 0 0 .7 .7 n|3.5 0 0 1 1 k|3.5 0 0 5 5 n e`},
+{name:'Çatıdan Çatıya',tip:'Hayalet yine peşinde! Çatıların üstünden kaç.',par:75,th:'rooftops',chase:3.5,big:'ghost',map:`
+3.5 0 0 5 2 n|3 0 1 3 2 n|3.5 0 0 3 2 n|3.5 0 -1 1 1 k|4 0 0 2 1 k|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 n g|L
+3.5 0 0 .7 .7 k|2 0 1 12 1 x3|2 0 0 4 2 n|4 0 0 2 1 k|3.5 0 0 2 1 k|2.5 0 1 2 2 n|3.5 0 0 6 .7 n|3.5 0 0 3 3 n c|*-2 -4.2 0 1 1 k g|R
+4 1.5 0 1.5 1.5 k|3.5 -1.5 0 1 1 k|2.5 0 1 2 1 n|2 0 0 4 1 h|6 0 0 4 1 h|6 0 0 3 1 n|3.5 0 0 1.5 1.5 H|3.5 0 0 1.5 1.5 H|4 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+4 0 0 2 .7 k|2x3 0 0 2 .7 k|3.5 0 0 .7 .7 k|2.5 0 1 1.5 1.5 k|2 0 1 12 1 x3|2.5 0 0 3 1 n|3.5 0 0 9 1 n j|2.5 0 0 1.5 1.5 k|3 0 0 1.5 1.5 q4|13 0 1 2 1 k|4 0 0 5 5 n e`},
+{name:'Kontun Salonu',tip:'Köşkün sahibi bekliyor. Cesaretini topla, son salondasın!',par:180,th:'countsHall',map:`
+3 0 0 1 1 H|3.5 0 0 1 1 H|3 0 0 3 3 n|*-2 -4.2 0 1 1 H|+3 0 0 1 1 k|+3 0 1 1 1 n K|3.5 0 0 6 2 n G|3 0 0 1 1 k|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 k g|L
+3.5 0 0 10 1 n PP|3 0 0 1 1 n|3.5 0 0 1 1 E|3.5 0 0 1 1 F|2.5 0 1 1.5 1.5 E|3.5 0 0 1 1 k|2 0 4 1 1 t|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+4 0 0 .7 .7 k|2 0 1 11 1 x2|2.5 1 0 10 1 x2|2.5 0 0 2 2 y|3.5 0 0 .7 .7 H|3.5 0 0 8 1 n q|3 0 0 .7 .7 k|4 0 0 3 3 n c|L
+3 0 0 1 1 q4|12 0 3 1.5 1.5 n|3 0 0 1 1 A|2.5 0 1 1.5 1.5 B|2.5 0 0 1.5 1.5 n|2.5 0 0 7 1 s|2.5 0 0 2 2 n|2 0 0 5 5 n D|2.5 0 0 3 3 n c|*-2 4.2 1 1 1 k g|L
+4 0 0 3 3 n|*-2 4.2 0 1 1 F|+3 0 0 1 1 E|+3 0 0 1 1 n K|3.5 0 0 6 1 n G|3 0 0 1.5 1.5 H|3.5 0 0 .7 .7 n|4.5 0 0 1 1.5 o2.2,3.6|4.5 0 0 3 3 n c|R
+3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 13 1 n PpP|2.5 0 0 1 1 k|3.5 0 0 .7 .7 H|3.5 0 0 .7 .7 H|3 0 0 1 1 n|3 0 0 1 1 E|3 0 0 1 1 F|3 0 0 1 1 E|3.5 0 0 9 1 bv P|2.5 0 0 5 5 n e`},
+// World 10: Dragon Mountain
+{name:'Alev Bacaları',tip:'Ateşler sırayla yanıyor. Sönünce geç, kıvılcım çıkarsa bekle!',par:145,th:'vents',map:`
+2.5 0 0 7 3 n a|2.5 0 0 2 2 n|3 0 0 10 2 n aa|3 0 0 1 1 n|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 n g|L
+3.5 0 0 1 1 k|3.5 0 0 10 2 n aa|2.5 0 1 1.5 1.5 k|3.5 0 0 7 1 n a|3 0 0 1.5 1.5 n|3.5 0 0 7 1 n A|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 .7 .7 n|3.5 0 0 13 2 n aaa|3 0 0 .7 .7 k|3.5 0 0 7 1 bv a|3 0 0 1 1 n|2 0 1 11 1 x2|2.5 0 0 8 2 n Aj|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 k g|L
+3.5 0 0 .7 .7 k|3.5 0 0 13 1 n aaa|2.5 0 0 1.5 1.5 n|2 0 4 1 1 t|3.5 0 0 10 1 n AA|3 0 0 1 1 k|3.5 0 0 7 2 i a|2.5 0 0 2 2 n|3.5 0 0 5 5 n e`},
+{name:'Ejderha Yuvası',tip:'Yuvada dev yumurtalar var. Sessizce ve dikkatlice geç!',par:85,th:'nestlings',map:`
+3.5 0 0 1 1 n|2.5 0 1 1 1 n|3.5 0 0 .7 .7 n|3 0 0 1 1 z|4 0 3 1 1 n|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+4 0 0 5 .5 n|2.5 0 1 1 1 n|2 0 4 1 1 t|3.5 0 0 1 1 k|4 0 0 .7 .7 k|3 0 0 1 1 q4|12 0 3 .7 .7 k|4 0 0 3 3 n c|*-2 4.2 1 1 1 k g|L
+4 1.5 0 .7 .7 n|3.5 -1 0 .7 .7 k|3 0 0 1 1 z|4.5 0 2 1 1 z|4.5 0 3 .7 .7 k|3.5 0 0 8 1 n a|2.5 0 1 1 1 k|4 0 0 .7 .7 k|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 4 .5 k|2.5 0 0 4 .5 k|2 0 4 1 1 t|2.5 1.5 3 1 1 t|3.5 0 0 .7 .7 n|3.5 0 0 10 1 n aA|3 0 0 1 1 k|3.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 5 5 n e`},
+{name:'Rengârenk Kristaller',tip:'Kristaller her zıplayışta yer değiştirir, aralarında alevler var.',par:125,th:'crystals',map:`
+3 0 0 1 1 F|3.5 0 0 1.5 1.5 E|3 0 0 1.5 1.5 F|3.5 0 0 7 2 n a|4 0 0 1.5 1.5 E|3 0 0 1 1 F|3.5 0 0 3 3 n c|*-2 4.2 0 1 1 E g|L
+3 0 0 1 1 E|3 0 0 1 1 F|2.5 0 1 1.5 1.5 E|3 0 0 1 1 n|3.5 0 0 10 1 n aa|3 0 0 1 1 E|3 0 0 1 1 F|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+4 1.5 0 1 1 F|3 -1.5 0 1 1 E|3 1.5 0 1 1 F|3 -1.5 0 1 1 n|3 0 0 4 1 F|3 0 0 1 1 E|3 0 0 7 1 bv A|3 0 0 1 1 k|4 0 0 3 3 n c|*-2 4.2 1 1 1 F g|L
+3.5 0 0 .7 .7 n|3 0 0 1 1 E|2.5 0 1 1 1 F|3 0 0 1 1 E|2.5 0 1 1 1 F|3 0 0 1 1 E|3.5 0 0 13 1 n aa|2 0 4 1 1 t|3.5 0 0 1 1 F|3 0 0 1 1 E|3.5 0 0 5 5 n e`},
+{name:'Kızgın Halatlar',tip:'Lavın üstünden halatla kay. Bırakacağın anı iyi seç!',par:110,th:'hotRopes',map:`
+2.5 0 0 9 2 n j|2 0 1 12 1 x2|2.5 0 0 2 2 n|2.5 0 0 1.5 1.5 n|2 0 1 10 1 x2|2.5 0 0 1 1 k|3 0 0 3 3 n c|*-2 -4.2 0 1 1 k g|R
+3.5 0 0 .7 .7 k|2 0 1 10 1 x2|3.5 0 0 10 1 x2|4 0 0 1.5 1.5 n|3.5 0 0 8 1 n a|3 0 0 .7 .7 k|2 0 4 1 1 t|4 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+4 0 0 .7 .7 n|2 0 1 9 1 x1.5|3 1.5 0 9 1 x1.5|3 -1.5 0 9 1 x1.5|3.5 0 0 .7 .7 k|4 0 0 1 1 k|3 0 0 11 1 n ja|2.5 0 0 1.5 1.5 n|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 k g|R
+3.5 0 0 .7 .7 k|2 0 1 10 1 x2|4 0 0 10 1 x2|4 0 0 1 1 n|3.5 0 0 13 1 n aAa|2 0 1 11 1 x2|3 0 1 1 1 n|3.5 0 0 .7 .7 k|3.5 0 0 1 1 k|3.5 0 0 5 5 n e`},
+{name:'Ejderha Uyandı',tip:'Eyvah, ejderhayı uyandırdın! Arkandan uçuyor, kaç!',par:80,th:'awake',chase:3.7,big:'dragon',map:`
+3 0 0 6 2 n|3.5 0 0 3 2 n|3 0 1 2 2 k|3.5 0 0 2 2 k|3 0 0 10 2 n jj|2.5 0 0 3 3 n c|*-2 4.2 0 1 1 n g|L
+3.5 0 0 2 1 n|3.5 0 0 1.5 1.5 k|2 0 1 13 1 x3|2.5 0 0 3 2 n|3 0 1 1.5 1.5 k|3 0 1 1.5 1.5 k|3.5 0 0 5 1 n|3 0 0 1.5 1.5 n|3.5 0 0 3 3 n c|*-2 -4.2 0 1 1 k g|R
+4 1.5 0 1.5 1.5 k|3 -1 0 .7 .7 k|3 0 0 1.5 1.5 q4|13 0 2 3 1 n|4 0 0 9 1 n j|2.5 0 0 4 1 h|6 0 0 4 1 h|6 0 0 2 1 k|3.5 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+4 0 0 1 1 k|4 0 0 .7 .7 k|3 0 1 1.5 1.5 k|2 0 1 12 1 x3|2.5 0 0 2 1 k|3.5 0 0 2 .7 k|2x2 0 0 2 .7 k|3.5 0 0 9 1.5 n j|2.5 0 0 1.5 1.5 q4|13 0 0 2 1 k|3.5 0 0 1 1 k|4 0 0 5 5 n e`},
+{name:'Donmuş Zirve',tip:'Dağın tepesi buz tutmuş. Kayarken alevlere dikkat!',par:115,th:'frozenPeak',map:`
+3 0 0 6 2 i|3 0 1 3 1 i|3.5 0 0 8 2 i a|3 0 0 2 1 i|2 0 0 5 5 i d|3 0 0 3 3 n c|*-2 -4.2 0 1 1 i g|R
+4 0 0 5 1 i|3 0 1 2 1 i|4 0 0 9 1 i p|3 0 0 1.5 1.5 k|3 0 0 1.5 1.5 q4|11 0 3 7 2 i|3.5 0 0 .7 .7 k|4 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+3.5 1 0 4 1 i|3.5 -1 0 4 1 i|3 0 1 2 1 i|3.5 0 0 9 1 i j|3 0 0 1.5 1.5 n|3.5 0 0 9 1 i A|2 0 4 1 1 t|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 i g|R
+3.5 0 0 3 1 i|2.5 0 1 2 1 i|3 0 0 1.5 1.5 i|3.5 0 0 11 1 i aa|3 0 0 1.5 1.5 n|2 0 0 5 5 i D|3 0 0 2 1 i|3.5 0 0 10 1 i P|3 0 0 1 1 k|3.5 0 0 5 5 n e`},
+{name:'Kemik Köprüsü',tip:'Eski ejderha kemikleri çok ince. Nefesini tut!',par:95,th:'bones',map:`
+3.5 0 0 .7 .7 n|3.5 0 0 .7 .7 n|2.5 0 1 1.5 1.5 n|2.5 0 0 4 .5 n|2.5 0 0 1.5 1.5 k|3.5 0 0 3 3 n c|*-2 4.2 0 .7 .7 n g|L
+3.5 0 0 2 .7 k|3x1 0 0 2 .7 k|3.5 0 0 .7 .7 n|3.5 0 0 9 .7 n q|3 0 0 .7 .7 k|3 0 1 1 1 k|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+4 1.5 0 .7 .7 k|3.5 -1.5 0 .7 .7 k|3.5 0 0 .7 .7 n|3.5 0 0 10 1 n PP|2.5 0 1 .7 .7 n|2 0 4 1 1 t|3.5 0 0 .7 .7 k|4 0 0 .7 .7 k|3.5 0 0 3 3 n c|*-2 4.2 1 .7 .7 n g|L
+3.5 0 0 4 .5 k|2.5 0 0 4 1 k|2.5 0 1 .7 .7 n|3.5 0 0 11 1 n PQP|2.5 0 0 1.5 1.5 k|3.5 0 0 .7 .7 k|2.5 0 1 .7 .7 k|3.5 0 0 9 .7 n a|2.5 0 0 .7 .7 k|3.5 0 0 .7 .7 k|3.5 0 0 5 5 n e`},
+{name:'Yükselen Lav',tip:'Lav yükseliyor! Yukarı, hep yukarı!',par:80,th:'risingLava',rise:1,map:`
+3 0 1 3 3 n|2.5 0 1 2 2 n|2 0 4 2 2 t|3 0 1 1 1 n|L|2.5 0 1 1 1 k|3 0 0 1 1 z|4 0 3 .7 .7 k|3 0 1 3 3 n c|*-2 4.2 1 1 1 n g|L
+3 0 1 1 1 k|3 0 1 1 1 k|2.5 0 0 1.5 1.5 q5|9 0 5 2 2 k|2 0 4 1 1 t|L|2.5 0 1 1 1 n|2.5 0 1 1 1 k|2.5 0 1 1 1 k|2.5 0 1 3 3 n c|*-2 4.2 1 1 1 n g|L
+2.5 0 0 2 2 u7|3 0 6 1 1 k|3 0 1 .7 .7 k|2.5 0 0 1 1 z|4 0 3 1 1 z|4 0 3 1 1 k|L|2 0 4 1 1 t|2.5 1 3 1 1 t|3 0 1 1 1 k|3 0 1 3 3 n c|*-2 4.2 1 1 1 k g|L
+3 0 1 .7 .7 k|3 0 1 .7 .7 k|3 0 0 1.5 1.5 q5|9 0 5 .7 .7 k|3 0 1 .7 .7 k|L|2 0 5 1 1 t|2.5 -1 3 1 1 t|3 0 1 1 1 k|3 0 0 1 1 z|4 0 3 .7 .7 k|2.5 0 1 1 1 k|2.5 0 1 5 5 n e`},
+{name:'Son Kaçış',tip:'Ejderha bu kez daha hızlı. Zirveye çok az kaldı!',par:85,th:'lastRun',chase:4,big:'dragon',map:`
+3.5 0 0 4 2 n|4 0 0 2 2 k|3 0 1 2 2 k|3.5 0 0 2 1 n|2 0 1 13 1 x3|2.5 0 0 4 2 n|4 0 0 3 3 n c|*-2 -4.2 0 1 1 k g|R
+4 0 0 1 1 k|3.5 0 0 1.5 1.5 k|3.5 0 0 9 1.5 n j|2.5 0 0 1.5 1.5 q4|13 0 3 3 1 n|4 0 0 2 1 k|2.5 0 1 2 1 k|3 0 0 2 1 n|3 0 0 3 3 n c|*-2 4.2 1 1 1 n g|L
+3.5 1.5 0 1.5 1.5 k|3.5 -1.5 0 1.5 1.5 k|2 0 1 11 1 x2|2.5 0 0 11 1 x2|2.5 0 0 1.5 1.5 k|2.5 0 0 4 1 h|6.5 0 0 4 1 h|6.5 0 0 2 1 k|4 0 0 1.5 1.5 k|3.5 0 0 3 3 n c|*-2 -4.2 1 1 1 k g|R
+3.5 0 0 1 1 k|4 0 0 2 1 k|2x3.5 0 0 2 1 k|3 0 0 1 1 k|2.5 0 1 1 1 k|2.5 0 0 1.5 1.5 q4|13 2 1 1.5 1.5 q4|11.5 -2 1 2 1 k|4 0 0 9 1.5 n j|2.5 0 1 1.5 1.5 k|2 0 1 13 1 x4|2.5 0 0 .7 .7 k|4 0 0 5 5 n e`},
+{name:'Efsane',tip:'100. seviye! On dünyada öğrendiğin her şey bu yolda. Başarırsan efsanesin!',par:230,th:'legend',map:`
+3.5 0 0 1 1 k|3 0 1 1 1 k|3.5 0 0 1 1 z|4.5 0 3 1 1 n|3.5 0 0 8 1 i j|3 0 0 1.5 1.5 n|3 0 0 2 2 m2.6,3.4|3 0 0 3 3 n c|*-2 4.2 1 1 1 k g|L
+2 0 4 1 1 t|2.5 1.5 3 1 1 t|3.5 0 0 .7 .7 n|3 0 0 2 1 y|3 0 0 4 1 h|6.5 0 0 2 1 k|4 0 0 .7 .7 k|4 0 0 3 3 n c|*-2 -4.2 1 1 1 n g|R
+3.5 0 0 8 1 bv p|2.5 0 0 2 2 n|2 0 0 5 5 n D|2.5 0 0 3 3 n|*-2 -4.2 0 1.5 1.5 n|+2 0 0 1.5 1.5 s|+3 0 0 1.5 1.5 n K|3 0 0 6 1 n G|3 0 0 1.5 1.5 S|3 0 0 3 3 n c|L
+2.5 0 0 2 2 u7|3 0 6 1.5 1.5 k|4 0 0 1 1 r|3 0 1 1 1 r|3 0 1 .7 .7 n|4.5 0 0 1 1.5 o2.2,3.6|4.5 0 0 .7 .7 n|3.5 0 0 1 1 A|3 0 0 1 1 B|3.5 0 0 3 3 n c|*-2 4.2 1 1 1 k g|L
+3 0 0 1 1 q4|12 0 3 1.5 1.5 q3|12 0 0 .7 .7 n|3.5 0 0 1 1 E|3.5 0 0 1 1 F|2.5 0 1 1.5 1.5 E|3.5 0 0 2 .7 k|2x3.5 0 0 2 .7 k|3.5 0 0 3 3 n c|R
+3.5 0 0 .7 .7 k|2 0 1 11 1 x2|3 0 0 10 1 x2|3.5 0 0 .7 .7 k|3.5 0 0 11 1 n QqQ|3 0 0 1 1 k|4 0 0 9 .7 n q|3.5 0 0 3 3 n c|L
+3.5 0 0 .7 .7 H|3.5 0 0 .7 .7 H|3 0 0 1 1 E|3.5 0 0 1 1 F|3.5 0 0 1 1 H|3.5 0 0 11 1 n PpP|3 0 0 1 1 k|2 0 4 1 1 t|3.5 0 0 3 3 n c|R
+3.5 0 0 .7 .7 k|3.5 0 0 13 1 n aAa|2.5 0 0 1.5 1.5 k|3.5 0 0 .7 .7 k|3 0 0 1.5 1.5 q5|13 0 4 1.5 1.5 n|3.5 0 0 10 1 i aa|2 0 1 13 1 x3|3.5 0 0 1.5 1.5 n|3.5 0 0 11 1 n pQP|2.5 0 1 1.5 1.5 k|3.5 0 0 1 1 k|3.5 0 0 5 5 n e`}
 ];
 /* pat: block pattern (grass by default) · deco: what stands on the floating islands (trees by default) · planets: [radius, direction x, y, z, colors, ring?, lit?]
-   weather: [kind, color, speed, count] · glow: the floor shines (lava) · edge: outline for pale blocks · dense: more islands */
+   weather: [kind, color, speed, count] · glow: the floor shines (lava) · edge: outline for pale blocks · dense: more islands
+   sea: under water (haze, fish, bubbles) · cave: no clouds · fly: color of birds or bats · mud, vine, rope: their colors · big: colors of the giant that chases you */
 const TH={
  // World 1: Islands
  meadow:{sky:['#4fb0ee','#d5f1ff'],top:'#6cc24a',side:'#96633d',lip:'#5aad3b',under:'#7d5233',floor:'#2f8fd6',tree:['#4b9e38','#7a4e2c'],sun:1},
@@ -391,16 +665,72 @@ const TH={
  asteroids:{sky:['#0a0612','#3a2440'],top:'#b59d93',side:'#6f5f5c',lip:'#8f7b74',under:'#524645',tree:['#8a766f','#5f504d'],pat:'crater',deco:'rock',dense:1,space:1,sun:1,stars:900,planets:[[6,.55,.25,-.8,['#8f6ad0','#6f4fb0','#b08ae8'],'#c9b0ff']]},
  sun:{sky:['#3a0d05','#ff9a2e'],top:'#a5806e',side:'#573f3a',lip:'#ffcf5a',under:'#3f2c2a',floor:'#ffb52e',glow:1,tree:['#7a5648','#4f3a34'],pat:'crater',deco:'rock',space:1,sun:1.1,planets:[[20,.2,.05,-1,['#ffd24a','#ffb52e','#fff0a0'],0,1]]},
  blackHole:{sky:['#000000','#120816'],top:'#8578b0',side:'#3a3357',lip:'#c58bff',under:'#282341',tree:['#5f5388','#3a3357'],pat:'panel',deco:'rock',space:1,sun:.95,stars:700,blackHole:1},
- galaxy:{sky:['#0a0628','#7a2f8f'],top:'#a594ff',side:'#45308f',lip:'#ffd24a',under:'#2f2167',tree:['#ff7ad9','#7affea'],pat:'panel',deco:'crystal',space:1,sun:1,stars:1200,planets:[[8,-.6,.3,-.75,['#ff7ad9','#e05ac0','#ffb0ea'],'#ffe0f6'],[5,.6,.45,-.65,['#7affea','#4fd8c8']],[3,.2,.6,-.8,['#ffd24a','#f0b030']]]}
+ galaxy:{sky:['#0a0628','#7a2f8f'],top:'#a594ff',side:'#45308f',lip:'#ffd24a',under:'#2f2167',tree:['#ff7ad9','#7affea'],pat:'panel',deco:'crystal',space:1,sun:1,stars:1200,planets:[[8,-.6,.3,-.75,['#ff7ad9','#e05ac0','#ffb0ea'],'#ffe0f6'],[5,.6,.45,-.65,['#7affea','#4fd8c8']],[3,.2,.6,-.8,['#ffd24a','#f0b030']]]},
+// World 6: Under Water
+ shallows:{sky:['#1b9ad6','#a8ecf2'],top:'#f2dfa0',side:'#cdb06a',lip:'#ffeebb',under:'#a98f56',floor:'#5fc6cf',tree:['#ff8a6a','#ffd24a'],pat:'sand',deco:'coral',sea:1,sun:1.1},
+ coral:{sky:['#1479b8','#7fe0e6'],top:'#ff9f8a',side:'#c25a6a',lip:'#ffc7b0',under:'#8f4257',floor:'#2f9fb8',tree:['#ff5f8f','#ffb03a'],deco:'coral',sea:1,sun:1.05},
+ kelp:{sky:['#0f6a6a','#8fd9a0'],top:'#8fb85a',side:'#557a4a',lip:'#a8d86a',under:'#3a5238',floor:'#1f6a5a',tree:['#3f9a4a','#2c7a3a'],deco:'kelp',sea:1,sun:1},
+ bubbles:{sky:['#1a5fb0','#9fe0ff'],top:'#a3bad2',side:'#5f7a98',lip:'#c5d8ea',under:'#43586f',floor:'#2a6a9a',tree:['#5fd0e8','#ff9a6a'],pat:'crater',deco:'coral',sea:1,sun:1.05},
+ jelly:{sky:['#1b1352','#6a4fc0'],top:'#9a86ea',side:'#4a3a8f',lip:'#b5a4ff',under:'#352a6b',floor:'#241a5c',tree:['#ff7ad9','#7ae8ff'],deco:'jelly',sea:1,sun:.9},
+ wreck:{sky:['#1b4a5c','#7fb8a8'],top:'#b8925f',side:'#6f5236',lip:'#d0a870',under:'#523c28',floor:'#2c5a58',tree:['#a9c0a8','#6a4c30'],pat:'plank',deco:'ship',sea:1,sun:1},
+ urchins:{sky:['#0f5f8f','#8fe0d0'],top:'#e8d098',side:'#a3855a',lip:'#f5e0a8',under:'#7d6543',floor:'#2a8a90',tree:['#a04fd0','#ff6a8a'],pat:'sand',deco:'coral',sea:1,sun:1},
+ current:{sky:['#0d6fc0','#b5f0ff'],top:'#7ad0ba',side:'#3a7f86',lip:'#9fe6cf',under:'#2b6068',floor:'#1a7aa8',tree:['#4fae6a','#2f8a56'],deco:'kelp',sea:1,sun:1.05},
+ trench:{sky:['#020a1c','#0f3350'],top:'#6f93aa',side:'#334a5f',lip:'#4fe0c8',under:'#223446',floor:'#061a2c',tree:['#4fe0c8','#2a8fa0'],pat:'crater',deco:'crystal',sea:1,sun:.9},
+ atlantis:{sky:['#12408a','#8fe8e0'],top:'#e6e0cc',side:'#b0a888',lip:'#5fd0c0',under:'#8a8268',floor:'#2a7a98',tree:['#efe8d2','#c8bf9e'],pat:'brick',deco:'pillar',sea:1,sun:1.05},
+ // World 7: Candy Land
+ lollipops:{sky:['#7fd0ff','#ffe6f2'],top:'#ff9fc8',side:'#fdeaf2',lip:'#fff4fa',under:'#e8a8c4',floor:'#a8ead0',tree:['#ff5f8f','#ffd24a'],pat:'candy',deco:'lolly',sun:1.05},
+ jello:{sky:['#9f7fe8','#ffe0c0'],top:'#8fe06a',side:'#4fb04a',lip:'#c8ff9a',under:'#3a8a3c',floor:'#ff9fc0',tree:['#ffb03a','#a05fd0'],pat:'stud',deco:'cupcake',sun:1.05},
+ caramel:{sky:['#e8a050','#fff0d0'],top:'#f0c078',side:'#a8662c',lip:'#ffe6b0',under:'#7f4a20',floor:'#c87a34',tree:['#fff0d0','#8a5230'],pat:'cake',deco:'cupcake',mud:'#b0601c',sun:1.05},
+ swap:{sky:['#6ab8f0','#fff8e0'],top:'#fff2d0',side:'#e0b888',lip:'#ffe08a',under:'#c09468',floor:'#8fd8e8',tree:['#e5304a','#2f86f0'],pat:'stud',deco:'lolly',sun:1.05},
+ cookies:{sky:['#c89a6a','#fff2dc'],top:'#d8a060',side:'#e8cfa0',lip:'#8a5230',under:'#b88a54',floor:'#f0dfc4',tree:['#8a5230','#d8a060'],pat:'cookie',deco:'cupcake',sun:1.05},
+ icecream:{sky:['#8fd8f0','#fff4f8'],top:'#fff0f4',side:'#f0b0c4',lip:'#a8e8d8',under:'#d898ac',floor:'#b8e8e0',tree:['#ffb0cc','#e8b070'],pat:'cake',deco:'cone',edge:'#d890a870',sun:1.05,weather:['snow','#ffffff',1.4,110]},
+ gumball:{sky:['#5fc0a8','#fff0c8'],top:'#ffd86a',side:'#ff8a5a',lip:'#fff0b0',under:'#d0663c',floor:'#8fe0c0',tree:['#ff5f8f','#5fa8ff'],pat:'stud',deco:'lolly',sun:1.05,big:['#ff5f9f','#ffffff','#ffd24a']},
+ sweetshop:{sky:['#b088e8','#ffe8f4'],top:'#ecd8f8',side:'#a070c8',lip:'#ffe14a',under:'#8258a8',floor:'#6a4a9a',tree:['#ff8ac0','#8a68b0'],pat:'steel',deco:'chimney',sun:1},
+ cottonCandy:{sky:['#ff9fd0','#e8f4ff'],top:'#ffdcf0',side:'#b8a0f0',lip:'#fff4fb',under:'#9880d0',floor:'#a8c8ff',tree:['#ffb0da','#c8b0ff'],edge:'#d070a870',sun:1.05},
+ cake:{sky:['#7a4fb8','#ffc8a8'],top:'#fff0d8',side:'#b8603c',lip:'#ff7aa8',under:'#8f4a30',floor:'#e898ac',tree:['#ff7aa8','#fff0d8'],pat:'cake',deco:'cupcake',sun:1},
+ // World 8: Pirate Bay
+ harbor:{sky:['#3fa8e8','#fff2d0'],top:'#d0a064',side:'#8a5f36',lip:'#e8bc80',under:'#6a4727',floor:'#1f8fc8',tree:['#f5f0e0','#8a5230'],pat:'plank',deco:'ship',fly:'#ffffff',sun:1.05},
+ beach:{sky:['#35b0f0','#fff8d8'],top:'#f8e2a0',side:'#d8b468',lip:'#fff0bc',under:'#b8924c',floor:'#20b0c8',tree:['#3fa84a','#a87a4a'],pat:'sand',deco:'palm',fly:'#ffffff',sun:1.1},
+ cannons:{sky:['#6a90b0','#f5e8d0'],top:'#b8b0a0',side:'#6f685c',lip:'#c8bfa8',under:'#545048',floor:'#2a7aa0',tree:['#e8e0cc','#6a4a30'],pat:'brick',deco:'ship',fly:'#ffffff',sun:1},
+ masts:{sky:['#4f8fd8','#eaf4ff'],top:'#d8ac70',side:'#8f6438',lip:'#f0e8d8',under:'#6c4a28',floor:'#1c6fa8',tree:['#ffffff','#8a5a34'],pat:'plank',deco:'ship',vine:['#e8d8b0','#a8844c'],fly:'#ffffff',sun:1.05},
+ treasure:{cave:1,sky:['#1c1420','#6a442c'],top:'#dcae48',side:'#7a5230',lip:'#ffe06a',under:'#5a3c24',floor:'#33222a',tree:['#ffd23a','#e8a82a'],pat:'brick',deco:'crystal',sun:.95},
+ rough:{sky:['#2c3c50','#8fa8b8'],top:'#c09a6a',side:'#705236',lip:'#d8b888',under:'#523c28',floor:'#2a5570',tree:['#d8d0c0','#5a4030'],pat:'plank',deco:'ship',sun:.95,weather:['rain','#cfe0f5',24,220],lightning:1},
+ boulder:{sky:['#58b090','#fdf0c0'],top:'#c8b888',side:'#8a7850',lip:'#8fb05a',under:'#6a5c3c',floor:'#3f8a6a',tree:['#3fa050','#7a5a38'],pat:'brick',deco:'palm',sun:1.05,big:['#8d8a86','#6f6c69','#a5a29c']},
+ traps:{sky:['#8a5a48','#ffd8a0'],top:'#c8a674',side:'#7a5c3c',lip:'#e5432d',under:'#5c442c',floor:'#3a5a70',tree:['#b8402c','#8a6a4a'],pat:'plank',deco:'tower',sun:1},
+ nightRaid:{sky:['#060c24','#2a4470'],top:'#7a80a8',side:'#3c4066',lip:'#ffb03a',under:'#2a2d4a',floor:'#101c40',tree:['#c8c8e0','#3a3450'],pat:'plank',deco:'ship',sun:.85,stars:500,planets:[[5,.5,.45,-.75,['#f4f1dc','#e2dcc0']]]},
+ fort:{sky:['#d0603c','#ffe0a0'],top:'#ccbca4',side:'#84745c',lip:'#e5432d',under:'#635644',floor:'#2f6a8a',tree:['#b8402c','#9a8a70'],pat:'brick',deco:'tower',fly:'#ffffff',sun:1.05},
+ // World 9: Haunted Mansion
+ hauntedWoods:{sky:['#141030','#5a4a8a'],top:'#7a9a6a',side:'#4a3c4f',lip:'#8fb07a',under:'#362c3c',floor:'#1f1a38',tree:['#3a2c3c','#2c2230'],deco:'dead',fly:'#1a1424',sun:.9,stars:300,planets:[[6,-.45,.45,-.8,['#f4e9c0','#e6d49a']]]},
+ pumpkins:{sky:['#3a1c4a','#f0904a'],top:'#a08844',side:'#5a4028',lip:'#b89a4a',under:'#42301f',floor:'#3a2848',tree:['#4a7a3a','#3a2c24'],deco:'pumpkin',fly:'#1a1424',sun:.95},
+ library:{cave:1,sky:['#2c1810','#9a683c'],top:'#b88650',side:'#5a3820',lip:'#d8b070',under:'#402818',floor:'#3a2014',tree:['#8a3a30','#3a5a8a'],pat:'book',deco:'books',vine:['#d8b070','#8a5a30'],sun:1},
+ ghostHall:{sky:['#1c1c3c','#6a6aa0'],top:'#908ebc',side:'#46446a',lip:'#a8a4d0',under:'#32304e',floor:'#24223f',tree:['#8a88a8','#5a5878'],pat:'tile',deco:'grave',fly:'#14122a',sun:.9},
+ mirrors:{cave:1,sky:['#203048','#a8c0d8'],top:'#d4e0f0',side:'#6a7890',lip:'#f0f6ff',under:'#4e5a70',floor:'#2c3c58',tree:['#dff0ff','#a8c8e8'],pat:'tile',deco:'crystal',sun:1},
+ cobwebs:{sky:['#1a2420','#6a8070'],top:'#9aa290',side:'#545a4e',lip:'#b8beb0',under:'#3e433a',floor:'#232e28',tree:['#3a3c34','#2c2e28'],pat:'brick',deco:'dead',mud:'#dfe4e8',rope:'#f0f4f8',sun:.95},
+ midnight:{sky:['#0a0c20','#4a3a70'],top:'#c09a54',side:'#5f4630',lip:'#ffd86a',under:'#443222',floor:'#181430',tree:['#5a3a6a','#4a4464'],pat:'steel',deco:'house',fly:'#14102a',sun:.9,stars:400,planets:[[9,.35,.35,-.85,['#f4e9c0','#e6d49a']]]},
+ crypt:{cave:1,sky:['#14101c','#54496c'],top:'#948c9e',side:'#4a4452',lip:'#968e9e',under:'#36313c',floor:'#100d16',tree:['#7a7288','#5a5466'],pat:'brick',deco:'grave',sun:.9},
+ rooftops:{sky:['#1c2440','#8a90b0'],top:'#b05e5c',side:'#54303a',lip:'#c87a70',under:'#3c222a',floor:'#20283f',tree:['#7a3c48','#4c4660'],pat:'scale',deco:'house',sun:.95,weather:['rain','#b9c4ff',24,220],lightning:1},
+ countsHall:{cave:1,sky:['#1c0610','#8a1f3a'],top:'#b83450',side:'#3c2430',lip:'#e8b84a',under:'#2a1822',floor:'#280c18',tree:['#6a1c34','#3c2c3c'],pat:'tile',deco:'house',fly:'#14060c',sun:.95},
+ // World 10: Dragon Mountain
+ vents:{sky:['#2c1410','#c8642c'],top:'#8a7873',side:'#4a3c3a',lip:'#ff8a2c',under:'#342a29',floor:'#ff5a14',glow:1,tree:['#ff7a2a','#4a3a37'],pat:'basalt',deco:'volcano',sun:.95,weather:['embers','#ffb04a',-1.6,90]},
+ nestlings:{sky:['#d87a48','#ffe8b8'],top:'#c0a678',side:'#6e5840',lip:'#c8b080',under:'#523f2c',floor:'#8a5a3c',tree:['#f0e4c8','#5fa86a'],pat:'wood',deco:'egg',sun:1.05},
+ crystals:{sky:['#1a1038','#8a4fb0'],top:'#8070a4',side:'#3c3258',lip:'#c88aff',under:'#2b2440',floor:'#1c1438',tree:['#ff7ad9','#7ae8ff'],pat:'basalt',deco:'crystal',sun:.95},
+ hotRopes:{sky:['#240a0c','#e0601c'],top:'#9a7a6a',side:'#54383a',lip:'#ffb03a',under:'#3c2628',floor:'#ff5a14',glow:1,tree:['#ff8a2c','#4a3234'],pat:'basalt',deco:'volcano',rope:'#8d96a5',sun:.95,weather:['embers','#ffb04a',-1.6,90]},
+ awake:{sky:['#401018','#ff8a3c'],top:'#a48e7c',side:'#5c463e',lip:'#ffca6a',under:'#42302a',floor:'#ff6a1a',glow:1,tree:['#efe4cc','#c8b898'],pat:'brick',deco:'ribs',sun:1,big:['#d8392b','#8f1f1c','#ffca6a']},
+ frozenPeak:{sky:['#3a6ab0','#f4fbff'],top:'#eef8ff',side:'#90b0d0',lip:'#d0ecff',under:'#6c8cb0',floor:'#7fa8d0',tree:['#cfeaff','#9fc8f0'],deco:'crystal',edge:'#5f90c870',sun:1,weather:['snow','#ffffff',3,160]},
+ bones:{sky:['#5a4a58','#e8c8a0'],top:'#efe4cc',side:'#b8a888',lip:'#fff6e0',under:'#8f8064',floor:'#5c4448',tree:['#f5ecd8','#c8b898'],pat:'bone',deco:'ribs',sun:1},
+ risingLava:{sky:['#200608','#c83c14'],top:'#94716a',side:'#4c3434',lip:'#ff7a2c',under:'#362424',floor:'#ff5a14',glow:1,tree:['#ff7a2a','#4a3234'],pat:'basalt',deco:'volcano',sun:1,weather:['embers','#ffb04a',-2,110]},
+ lastRun:{sky:['#2a0a2c','#ff6a3c'],top:'#a486a0',side:'#523e54',lip:'#ffb04a',under:'#3a2a3c',floor:'#ff4a1a',glow:1,tree:['#efe4cc','#c8b898'],pat:'scale',deco:'ribs',sun:1,weather:['embers','#ffb04a',-2,110],big:['#3a3f9a','#232766','#7affea']},
+ legend:{sky:['#0c1440','#ff9a5a'],top:'#ffe08a',side:'#8a4fb0',lip:'#fff4c8',under:'#5f3480',floor:'#3a2070',tree:['#ffd23a','#ff7ad9'],pat:'panel',deco:'crystal',sun:1.05,stars:700,planets:[[6,-.55,.4,-.75,['#ffd24a','#ffb52e','#fff0a0'],'#fff0c0'],[3,.5,.5,-.7,['#7affea','#4fd8c8']]],weather:['embers','#ffe08a',-.8,90]}
 };
-const WORLDS=['Adalar','Kayıp Orman','Dev Fabrika','Gökyüzü Krallığı','Uzay'];
+const WORLDS=['Adalar','Kayıp Orman','Dev Fabrika','Gökyüzü Krallığı','Uzay','Su Altı','Şeker Diyarı','Korsan Koyu','Perili Köşk','Ejderha Dağı'];
 
 /* ===================== PHYSICS (no drawing here) ===================== */
 const G=26,JV=8.6,BV=14.5,SPD=6.4,HW=.3,H=1.75,DT=1/120,BP=3.6;
 const HSP=11,MSP=3.2,BLT=3.2,CLV=4.8,RV=9.4,SPK=3;
+const SWJ=6.8,ZSP=8.5,ZH=2;   // second jump under water · speed on a rope · hands above the feet
 const MOVE={m:[2.4,4.2],f:[2,4.4],v:[2,4.6],o:[2.2,5],O:[2.6,7]};
 function build(def){
-  const W={P:[],path:[],gems:[],keys:[],rings:[],fans:[],bars:[],pend:[],g:def.g||G,rise:def.rise||0},{P,path}=W;
+  const W={P:[],path:[],gems:[],keys:[],rings:[],fans:[],bars:[],pend:[],zips:[],shots:[],fires:[],g:def.g||G,rise:def.rise||0,swim:def.swim?1:0,chase:def.chase||0},{P,path}=W;
   let f=[0,-1],id=0,gates=0;
   const add=(x,z,top,sx,sz,ty,fl,ff,h=1)=>{const b={id:id++,x,z,y:top-h/2,hx:sx/2,hy:h/2,hz:sz/2,ty,fl,f:ff};P.push(b);return b};
   let last=add(0,0,0,5,5,'n','s',f),side=last;last.pi=0;path.push(last);
@@ -414,40 +744,56 @@ function build(def){
     const wide=(k,n,w)=>{const o=len*((k+1)/(n+1)-.5);return[x+f[0]*o,z+f[1]*o,f[0]?w:sx,f[0]?sz:w]},cnt=c=>fl.split(c).length-1;
     let b;
     if(ty==='r'){b={id:id++,x,z,y:top-.5,hx:.5,hy:.5,hz:.5,cy:top+1,ty,fl,f};W.rings.push(b)}
+    else if(ty==='x'){const dy=n1===''?len*.14:+n1,o=len/2;   // a rope counts as a small block at its far end
+      b={id:id++,x:x+f[0]*o,z:z+f[1]*o,y:top-dy-.5,hx:.3,hy:.5,hz:.3,ty,fl,f,len:+len,a:[x-f[0]*o,top+ZH+.35,z-f[1]*o],e:[x+f[0]*o,top+ZH+.35-dy,z+f[1]*o]};W.zips.push(b)}
     else{
       b=add(x,z,top,sx,sz,ty,fl,f,ty==='t'?+n1||+up+1:1);
       if(MOVE[ty]){const A=+n1||MOVE[ty][0];b.per=+n2||MOVE[ty][1];b.ph=b.id*1.3;
         b.mv=ty==='v'?[0,A,0]:ty==='f'||ty==='O'?[f[0]*A,0,f[1]*A]:[r[0]*A,0,r[1]*A];
         if(ty==='o')b.mw=[f[0]*A,0,f[1]*A];if(ty==='O')b.mw=[0,A,0]}
       if(ty==='b'){const k={'^':[1,0],v:[-1,0],'>':[0,1],'<':[0,-1]}[dr||'^'];b.bd=[f[0]*k[0]+r[0]*k[1],f[1]*k[0]+r[1]*k[1]]}
-      if(ty==='u'){b.h=+n1||5;W.fans.push(b)}
+      if(ty==='u'){b.h=+n1||5;W.fans.push(b)}if(ty==='q')b.ap=+n1||3;
       let n=cnt('j');for(let k=0;k<n;k++){const q=wide(k,n,1);add(q[0],q[1],top+.35,q[2],q[3],'l','',f,.35)}
       n=cnt('w');for(let k=0;k<n;k++){const q=wide(k,n,1);add(q[0],q[1],top+1,q[2],q[3],'n','x',f)}
-      if(fl.includes('G')){const q=wide(0,1,.6);const e=W.g<20?8:3;add(q[0],q[1],top+3.5,q[2]+(f[0]?0:e),q[3]+(f[0]?e:0),'G','',f,3.5).gi=gates++}
+      if(fl.includes('G')){const q=wide(0,1,.6);const e=W.g<20?8:3,h=W.swim?7:3.5;add(q[0],q[1],top+h,q[2]+(f[0]?0:e),q[3]+(f[0]?e:0),'G','',f,h).gi=gates++}
       for(const c of'dD'){n=cnt(c);for(let k=0;k<n;k++){const q=wide(k,n,1);W.bars.push({b,x:q[0],z:q[1],y:top+.42,L:Math.min(+len,+wid)/2+.2,w:(id+k&1?1:-1)*2*Math.PI/(c==='D'?2.5:3.4),ph:id*.9+k})}}
       for(const c of'pP'){n=cnt(c);for(let k=0;k<n;k++){const q=wide(k,n,1);W.pend.push({b,x:q[0],z:q[1],y:top+.95,r,f,A:.65,R:5.5,w:2*Math.PI/(c==='P'?2.1:2.8),ph:id*.9+k*1.7})}}
+      for(const c of'qQ'){n=cnt(c);for(let k=0;k<n;k++){const q=wide(k,n,1);W.shots.push({b,x:q[0],z:q[1],y:top+.55,r,f,s:id+k&1?1:-1,R:9,v:c==='Q'?10:7.5,per:c==='Q'?1.9:2.7,ph:id*.9+k*.8})}}
+      for(const c of'aA'){n=cnt(c);for(let k=0;k<n;k++){const q=wide(k,n,1);W.fires.push({b,x:q[0],z:q[1],y:top,r,f,w:+wid/2,ph:(c==='A'?.5:0)+k*.5})}}
       if(fl.includes('g'))W.gems.push({x,y:top+1,z,b});
       if(fl.includes('K'))W.keys.push({x,y:top+1,z,b,i:W.keys.length})}
     if(br){side=b;b.from=from}else{b.pi=path.length;path.push(b);last=side=b}
   }
   for(const b of P){const m=i=>(b.mv?Math.abs(b.mv[i]):0)+(b.mw?Math.abs(b.mw[i]):0);b.rx=b.hx+4+m(0);b.ry=b.hy+5.5+m(1);b.rz=b.hz+4+m(2)}
   W.minY=Math.min(...P.map(b=>b.y+b.hy-.5));
+  for(const b of path)if(b.ty==='q'){const n=b.to=path[b.pi+1],dy=(n.ty==='r'?n.cy-.9:n.ty==='x'?n.a[1]-ZH:n.y+n.hy)-b.y-b.hy,h=Math.max(dy,0)+b.ap;b.vy=Math.sqrt(2*W.g*h);b.T=b.vy/W.g+Math.sqrt(2*(h-dy)/W.g)}
+  W.arc=[0];for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];W.arc.push(W.arc[i-1]+Math.hypot(b.x-a.x,b.y+b.hy-a.y-a.hy,b.z-a.z))}
   return W}
+// Where the giant behind you is when it has come 's' blocks along the path
+function along(W,s,o){const {path,arc}=W;let i=1;while(i<path.length-1&&arc[i]<s)i++;const a=path[i-1],b=path[i],k=(s-arc[i-1])/(arc[i]-arc[i-1]);o[0]=a.x+(b.x-a.x)*k;o[1]=a.y+a.hy+(b.y+b.hy-a.y-a.hy)*Math.max(0,k)+1.1;o[2]=a.z+(b.z-a.z)*k;return o}
 const blinkFrac=(b,t)=>((t/BP)+(b.ty==='B'?.5:0))%1;
 const spikeFrac=(b,t)=>((t/SPK)+(b.ty==='S'?.5:0))%1,spiky=f=>f>.62&&f<.96;
 function solid(b,S){
   if(b.ty==='A'||b.ty==='B')return blinkFrac(b,S.t)<.66;
   if(b.ty==='k'){const c=S.cr[b.id];return c===undefined||S.t-c<.65||S.t-c>3.2}
   if(b.ty==='G')return!S.ks[b.gi];
+  if(b.ty==='E')return!(S.sw&1);if(b.ty==='F')return!!(S.sw&1);
   return true}
 function pos(b,t,o){o[0]=b.x;o[1]=b.y;o[2]=b.z;if(b.mv){const a=t*2*Math.PI/b.per+b.ph,k=Math.sin(a);for(let i=0;i<3;i++)o[i]+=b.mv[i]*k;if(b.mw){const c=Math.cos(a);for(let i=0;i<3;i++)o[i]+=b.mw[i]*c}}return o}
 function ball(h,t,o){const a=h.A*Math.sin(t*h.w+h.ph),l=h.R*Math.sin(a);o[0]=h.x+h.r[0]*l;o[1]=h.y+h.R*(1-Math.cos(a));o[2]=h.z+h.r[1]*l;return o}
-const spawn=b=>({p:[b.x,b.y+b.hy,b.z],v:[0,0,0],g:null,t:0,cr:{},rt:{},ks:{},coy:0,gy:b.y+b.hy,ev:'',ly:b.y+b.hy-8,sp:b,run:0,on:null,fan:null,cl:0});
+const spawn=b=>({p:[b.x,b.y+b.hy,b.z],v:[0,0,0],g:null,t:0,cr:{},rt:{},ks:{},coy:0,gy:b.y+b.hy,ev:'',ly:b.y+b.hy-8,sp:b,run:0,on:null,fan:null,cl:0,sw:0,dj:0,jh:false,shot:null,zip:null,zu:0,zv:0,zt:-9,cz:null,cpi:b.pi||0});
 const barHit=(h,t,x,y,z)=>{const dx=x-h.x,dz=z-h.z;if(Math.abs(dx)>h.L+.4||Math.abs(dz)>h.L+.4||y>h.y+.2||y+H<h.y-.2)return false;const a=t*h.w+h.ph,c=Math.cos(a),s=Math.sin(a);return Math.abs(dx*c+dz*s)<h.L+.1&&Math.abs(dz*c-dx*s)<.36};
 const q3=[0,0,0],ballHit=(h,t,x,y,z)=>{if(Math.abs(x-h.x)>5||Math.abs(z-h.z)>5)return false;ball(h,t,q3);const dx=x-q3[0],dz=z-q3[2];return Math.abs(dx*h.r[0]+dz*h.r[1])<.76&&Math.abs(dx*h.f[0]+dz*h.f[1])<.76&&y<q3[1]+.55&&y+H>q3[1]-.55};
+// Cannonball: how far it is from the middle of the path (null = not in the air). Fire: on for a bit less than half the time.
+const shotAt=(h,t)=>{const u=((t+h.ph)%h.per)*h.v-h.R;return u>h.R?null:u*h.s};
+const shotHit=(h,t,x,y,z)=>{const dx=x-h.x,dz=z-h.z;if(Math.abs(dx*h.f[0]+dz*h.f[1])>.7||y>h.y+.42||y+H<h.y-.42)return false;const u=shotAt(h,t);return u!==null&&Math.abs(dx*h.r[0]+dz*h.r[1]-u)<.72};
+const fireFrac=(h,t)=>((t/3.2)+h.ph)%1,burning=f=>f>.56&&f<.97;
+const fireHit=(h,t,x,y,z)=>{const dx=x-h.x,dz=z-h.z;return Math.abs(dx*h.f[0]+dz*h.f[1])<.68&&Math.abs(dx*h.r[0]+dz*h.r[1])<h.w+.2&&y<h.y+2.6&&y>h.y-1.5&&burning(fireFrac(h,t))};
 const q=[0,0,0],q2=[0,0,0];
 function step(W,S,I){
-  S.ev='';const t0=S.t;S.t+=DT;const p=S.p,v=S.v,g0=S.g,gt=g0?g0.ty:'';
+  S.ev='';const t0=S.t;S.t+=DT;const p=S.p,v=S.v,g0=S.g,gt=g0?g0.ty:'',press=I.jump&&!S.jh;S.jh=I.jump;
+  if(S.zip)return slide(W,S,press);
+  if(g0)S.dj=W.swim;
   if(g0&&g0.mv){pos(g0,t0,q);pos(g0,S.t,q2);for(let i=0;i<3;i++)p[i]+=q2[i]-q[i]}
   const hit=b=>{pos(b,S.t,q);return Math.abs(p[0]-q[0])<HW+b.hx-1e-6&&Math.abs(p[2]-q[2])<HW+b.hz-1e-6&&p[1]<q[1]+b.hy-1e-6&&p[1]+H>q[1]-b.hy+1e-6};
   const near=[];for(const b of W.P)if(Math.abs(b.x-p[0])<b.rx&&Math.abs(b.z-p[2])<b.rz&&Math.abs(b.y-p[1])<b.ry&&solid(b,S))near.push(b);
@@ -459,33 +805,49 @@ function step(W,S,I){
   // walking: the block underfoot sets the speed; speed gained on it is kept in the air
   const max=g0?(gt==='h'?HSP:gt==='y'?MSP:SPD):Math.max(SPD,Math.hypot(v[0],v[2])-2*DT),ac=g0?(gt==='i'?9:70):26;
   let wx=I.x*max,wz=I.z*max;if(gt==='b'){wx+=g0.bd[0]*BLT;wz+=g0.bd[1]*BLT}
-  let dx=wx-v[0],dz=wz-v[2];const l=Math.hypot(dx,dz),m=Math.min(l,ac*DT);if(l>1e-6){v[0]+=dx/l*m;v[2]+=dz/l*m}
+  let dx=wx-v[0],dz=wz-v[2];const l=Math.hypot(dx,dz),m=Math.min(l,ac*DT);if(l>1e-6&&!S.shot){v[0]+=dx/l*m;v[2]+=dz/l*m}
   S.coy=g0?.1:S.coy-DT;
   if(!g0&&v[1]<=0)for(const b of near)if(b.ty==='t'&&Math.abs(p[0]-b.x)<HW+b.hx+.08&&Math.abs(p[2]-b.z)<HW+b.hz+.08&&p[1]<b.y+b.hy&&p[1]+H>b.y-b.hy){v[1]=Math.max(v[1],-3);S.coy=DT*1.5}
-  if(I.jump&&S.coy>0){v[1]=gt==='y'?JV*.88:JV;S.coy=0;S.g=null;S.ev='jump'}
+  if(I.jump&&S.coy>0){v[1]=gt==='y'?JV*.88:JV;S.coy=0;S.g=null;S.ev='jump';S.sw++}
+  else if(press&&S.dj&&!g0&&!S.shot){v[1]=Math.max(v[1],SWJ);S.dj=0;S.ev='swim';S.sw++}
   const fan0=S.fan;S.fan=null;
-  for(const b of W.fans){const u=p[1]-b.y-b.hy;if(u>-.2&&u<b.h+1&&Math.abs(p[0]-b.x)<b.hx+.1&&Math.abs(p[2]-b.z)<b.hz+.1){if(u<b.h){v[1]+=(W.g+(8*Math.min(1,(b.h-u)/1.2)-v[1])*9)*DT;if(v[1]<2.5)S.coy=Math.max(S.coy,DT*1.5)}S.fan=b;S.gy=b.y+b.hy;if(!fan0)S.ev='fan'}}
-  v[1]=Math.max(v[1]-W.g*DT,-30);
+  for(const b of W.fans){const u=p[1]-b.y-b.hy;if(u>-.2&&u<b.h+1&&Math.abs(p[0]-b.x)<b.hx+.1&&Math.abs(p[2]-b.z)<b.hz+.1){if(u<b.h){v[1]+=(W.g+(8*Math.min(1,(b.h-u)/1.2)-v[1])*9)*DT;if(v[1]<2.5)S.coy=Math.max(S.coy,DT*1.5)}S.fan=b;S.gy=b.y+b.hy;S.shot=null;S.dj=W.swim;if(!fan0)S.ev='fan'}}
+  v[1]=Math.max(v[1]-W.g*DT,W.swim?-11:-30);
   let cl=0;
   for(const a of[0,2]){p[a]+=v[a]*DT;for(const b of near)if(hit(b)){
     if(b.ty==='l'){S.ev='die';return}
     const h=a?b.hz:b.hx,s=Math.sign(p[a]-q[a])||1;
-    if((p[a]-q[a])*v[a]<0){p[a]=q[a]+s*(h+HW);v[a]=0;if(b.ty==='t'&&(a?I.z:I.x)*s<-.25)cl=1}}}
-  if(cl)v[1]=Math.max(v[1],CLV);S.cl=cl;
+    if((p[a]-q[a])*v[a]<0){p[a]=q[a]+s*(h+HW);v[a]=0;S.shot=null;if(b.ty==='t'&&(a?I.z:I.x)*s<-.25)cl=1}}}
+  if(cl){v[1]=Math.max(v[1],CLV);S.dj=W.swim}S.cl=cl;
   const was=S.g,vy=v[1];p[1]+=vy*DT;S.g=null;
   for(const b of near)if(hit(b)){
     if(b.ty==='l'){S.ev='die';return}
     if(vy<=0){p[1]=q[1]+b.hy;S.g=b;v[1]=0}else{p[1]=q[1]-b.hy-H;v[1]=0}}
-  if(S.g){const b=S.g;S.gy=p[1];if(b!==S.sp)S.run=1;
-    if(b.ty==='z'){v[1]=BV;S.g=null;S.coy=0;S.ev='boing';S.on=b;return}
+  if(S.g){const b=S.g;S.gy=p[1];if(S.shot){v[0]*=.3;v[2]*=.3;S.shot=null}if(b!==S.sp)S.run=1;
+    if(b.ty==='z'){v[1]=BV;S.g=null;S.coy=0;S.ev='boing';S.on=b;S.dj=W.swim;return}
+    if(b.ty==='q'){const n=b.to;v[0]=((n.ty==='x'?n.a[0]+n.f[0]:n.x)-p[0])/b.T;v[1]=b.vy;v[2]=((n.ty==='x'?n.a[2]+n.f[1]:n.z)-p[2])/b.T;S.shot=b;S.g=null;S.coy=0;S.ev='shot';S.on=b;S.dj=W.swim;return}
     if(b.ty==='k'){const c=S.cr[b.id];if(c===undefined||S.t-c>3.2){S.cr[b.id]=S.t;S.ev='crack'}}
     if((b.ty==='s'||b.ty==='S')&&spiky(spikeFrac(b,S.t))){S.ev='die';return}
     if(b.ty==='h'&&S.on!==b)S.ev='zoom';
     S.on=b;if(!was&&!S.ev)S.ev='land'}
-  for(const r of W.rings)if((p[0]-r.x)**2+(p[1]+.9-r.cy)**2+(p[2]-r.z)**2<1.2&&!(S.t-S.rt[r.id]<.7)){v[1]=RV;S.rt[r.id]=S.t;S.g=null;S.coy=0;S.on=r;S.run=1;S.gy=Math.min(S.gy,p[1]);S.ev='ring'}
+  for(const r of W.rings)if((p[0]-r.x)**2+(p[1]+.9-r.cy)**2+(p[2]-r.z)**2<1.2&&!(S.t-S.rt[r.id]<.7)){v[1]=RV;S.rt[r.id]=S.t;S.g=null;S.coy=0;S.on=r;S.run=1;S.shot=null;S.dj=W.swim;S.gy=Math.min(S.gy,p[1]);S.ev='ring'}
+  if(!S.g&&S.t-S.zt>.35)for(const b of W.zips){const u=(p[0]-b.a[0])*b.f[0]+(p[2]-b.a[2])*b.f[1];   // hands on a rope?
+    if(u>-.35&&u<b.len-.6&&Math.abs((p[0]-b.a[0])*b.f[1])+Math.abs((p[2]-b.a[2])*b.f[0])<.8&&Math.abs(p[1]+ZH-b.a[1]-(b.e[1]-b.a[1])*u/b.len)<.45){S.zip=b;S.zu=Math.max(0,u);S.zv=Math.max(3,v[0]*b.f[0]+v[2]*b.f[1]);S.on=b;S.run=1;S.shot=null;S.coy=0;S.ev='grab';break}}
+  after(W,S)}
+// On a rope: slide down, jump lets go
+function slide(W,S,press){const b=S.zip,p=S.p,v=S.v;S.zv+=(ZSP-S.zv)*2.5*DT;S.zu+=S.zv*DT;const k=Math.min(1,S.zu/b.len);
+  for(let i=0;i<3;i++)p[i]=b.a[i]+(b.e[i]-b.a[i])*k;p[1]-=ZH;S.gy=p[1];v[0]=b.f[0]*S.zv;v[1]=0;v[2]=b.f[1]*S.zv;
+  if(press||k===1){v[1]=press?JV*.9:4;S.zip=null;S.zt=S.t;S.dj=W.swim;if(press){S.ev='jump';S.sw++}}
+  after(W,S)}
+// Keys and everything that hurts
+function after(W,S){const p=S.p;
   for(const k of W.keys)if(!S.ks[k.i]&&Math.hypot(k.x-p[0],k.y-p[1]-.8,k.z-p[2])<1.1){S.ks[k.i]=1;S.ev='key'}
   for(const h of W.bars)if(barHit(h,S.t,p[0],p[1],p[2])){S.ev='die';return}
   for(const h of W.pend)if(ballHit(h,S.t,p[0],p[1],p[2])){S.ev='die';return}
+  for(const h of W.shots)if(shotHit(h,S.t,p[0],p[1],p[2])){S.ev='die';return}
+  for(const h of W.fires)if(fireHit(h,S.t,p[0],p[1],p[2])){S.ev='die';return}
+  if(W.chase){const c=S.g&&S.g.fl.includes('c')&&S.g.pi>S.cpi;if(S.cz===null)S.cz=W.arc[S.cpi]-10;if(c){S.cpi=S.g.pi;S.cz=Math.min(S.cz,W.arc[S.cpi]-10)}   // a checkpoint pushes the giant back
+    if(S.run){S.cz+=W.chase*DT*(W.arc[S.on?S.on.pi??0:0]-S.cz>15?2:1);along(W,S.cz,q);if(Math.hypot(q[0]-p[0],q[1]-p[1]-.9,q[2]-p[2])<1.9){S.ev='die';return}}}
   if(W.rise&&S.run){S.ly+=W.rise*DT*(p[1]-S.ly>11?2.5:1);if(p[1]<S.ly){S.ev='die';return}}
   if(p[1]<S.gy-10)S.ev='die';
 }
@@ -525,6 +887,27 @@ const PAT={
   (g,t)=>{noise(g,t.side,.05);rc(g,shade(t.top,.9),0,0,16,2);rc(g,t.lip,0,3,16,2);rc(g,shade(t.side,.4),0,5,16,1);rc(g,shade(t.side,.5),7,6,1,10);rc(g,shade(t.side,.5),0,10,16,1)}],
  crater:[(g,t)=>{noise(g,t.top,.14);for(const [x,y,r] of[[4.5,5,2.7],[11.5,11.5,2],[12,3.5,1.2]])for(let a=0;a<16;a++)for(let b=0;b<16;b++){const d=Math.hypot(a-x,b-y);if(d<r)rc(g,shade(t.top,a+b<x+y?.45:.62),a,b);else if(d<r+1&&a+b>x+y)rc(g,shade(t.top,1.3),a,b)}},
   (g,t)=>{noise(g,t.side,.2);for(let x=0;x<16;x++)rc(g,shade(t.lip,.9+rnd()*.2),x,0,1,2+(rnd()*3|0))}]};
+Object.assign(PAT,{
+ sand:[(g,t)=>{noise(g,t.top,.07);for(const y of[2,7,12])for(let x=0;x<16;x++)rc(g,shade(t.top,.87),x,y+(Math.sin(x*.8+y)>0?1:0))},
+  (g,t)=>{noise(g,t.side,.1);for(const y of[8,12])for(let x=0;x<16;x++)if(rnd()<.7)rc(g,shade(t.side,.82),x,y);for(let x=0;x<16;x++)rc(g,shade(t.lip,.94+rnd()*.12),x,0,1,3+(rnd()*2|0))}],
+ plank:[(g,t)=>{noise(g,t.top,.09);const c=shade(t.top,.55);for(const y of[3,7,11,15])rc(g,c,0,y,16,1);for(const [x,y] of[[5,0],[12,4],[3,8],[10,12]]){rc(g,c,x,y,1,3);rc(g,c,x+2,y+1);rc(g,c,(x+14)%16,y+1)}},
+  (g,t)=>{noise(g,t.side,.1);rc(g,t.lip,0,0,16,3);rc(g,shade(t.side,.5),0,3,16,1);for(const y of[7,11,15])rc(g,shade(t.side,.62),0,y,16,1)}],
+ candy:[(g,t)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++)rc(g,Math.sin(Math.atan2(y-7.5,x-7.5)*3+Math.hypot(x-7.5,y-7.5)*.75)>0?t.top:t.lip,x,y)},
+  (g,t)=>{noise(g,t.side,.03);for(let x=0;x<16;x++)for(let y=5;y<16;y++)if((x+y)%8<4)rc(g,t.top,x,y);for(let x=0;x<16;x++)rc(g,t.lip,x,0,1,4+(x%5===1?3:x%5===3?0:1))}],
+ cake:[(g,t)=>{noise(g,t.top,.03);edge(g,t.edge||shade(t.top,.8));for(let i=0;i<9;i++)rc(g,['#ff5f8f','#5fa8ff','#ffd24a','#5fd07a'][i%4],1+rnd()*13|0,1+rnd()*14|0,2,1)},
+  (g,t)=>{noise(g,t.side,.08);rc(g,t.top,0,9,16,2);for(let x=0;x<16;x++)rc(g,t.lip,x,0,1,4+(x%6===2?3:x%6===4?0:1));rc(g,shade(t.side,.7),0,15,16,1)}],
+ cookie:[(g,t)=>{noise(g,t.top,.12);edge(g,shade(t.top,.7));for(const [x,y] of[[3,3],[10,2],[7,7],[2,11],[12,10],[8,13]])rc(g,'#4a2a18',x,y,2,2)},
+  (g,t)=>{noise(g,t.side,.06);for(let i=0;i<16;i+=4){rc(g,shade(t.side,.8),i,3,1,13);rc(g,shade(t.side,.8),0,i+3,16,1)}rc(g,t.top,0,0,16,3);rc(g,t.lip,0,8,16,2)}],
+ tile:[(g,t)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++)rc(g,shade(t.top,((x>>3)+(y>>3)&1?1:.74)*(.97+rnd()*.06)),x,y)},
+  (g,t)=>{noise(g,t.side,.08);rc(g,t.lip,0,0,16,2);rc(g,shade(t.side,.5),0,2,16,1);for(const x of[1,9]){rc(g,shade(t.side,1.5),x,5,6,1);rc(g,shade(t.side,1.5),x,5,1,9);rc(g,shade(t.side,.6),x,13,6,1);rc(g,shade(t.side,.6),x+5,5,1,9)}}],
+ book:[(g,t)=>{noise(g,t.top,.07);for(const y of[0,8])rc(g,shade(t.top,.55),0,y,16,1);rc(g,shade(t.top,.55),8,0,1,8);rc(g,shade(t.top,.55),0,8,1,8)},
+  (g,t)=>{rc(g,shade(t.side,.5),0,0,16,16);const c=['#a83a34','#3a6a9a','#3f7f56','#c89a3a','#7a4a8a','#d8d0b8'];for(let x=0;x<16;){const w=2+(rnd()*2|0),h=rnd()*3|0,k=c[rnd()*6|0];rc(g,k,x,4+h,w,11-h);rc(g,shade(k,.6),x,4+h,1,11-h);rc(g,'#f2d98a',x+1,6+h,w-1,1);x+=w}rc(g,t.lip,0,0,16,2);rc(g,t.side,0,2,16,2);rc(g,t.side,0,15,16,1)}],
+ bone:[(g,t)=>{noise(g,t.top,.06);edge(g,shade(t.top,.72));for(const [x,y] of[[4,3],[11,6],[6,11]]){rc(g,shade(t.top,.72),x,y,2,1);rc(g,shade(t.top,.72),x+2,y+1,1,2)}},
+  (g,t)=>{noise(g,t.side,.08);for(const x of[1,6,11]){rc(g,t.lip,x,0,3,16);rc(g,shade(t.lip,.82),x+2,0,1,16);rc(g,t.lip,x-1,0,5,3)}}],
+ scale:[(g,t)=>{rc(g,shade(t.top,.55),0,0,16,16);for(let r=4;r>=-1;r--)for(let c=-1;c<3;c++)for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.hypot(x-c*8-(r&1?4:0)-3.5,y-r*4);if(d<4.2&&y>=r*4)rc(g,shade(t.top,d>3.3?.72:1.06-(y-r*4)*.03),x,y)}},
+  (g,t)=>{noise(g,t.side,.1);rc(g,t.lip,0,0,16,2);for(let y=5;y<16;y+=4)for(let x=(y&4?0:4);x<16;x+=8)rc(g,shade(t.side,1.35),x,y,4,1)}],
+ basalt:[(g,t)=>{noise(g,t.top,.15);edge(g,shade(t.top,.6));let x=3,y=0;for(let i=0;i<20;i++){rc(g,t.lip,x,y);rnd()<.45?x++:y++;if(y>15||x>15){y=rnd()*6|0;x=8+rnd()*3|0}}},
+  (g,t)=>{noise(g,t.side,.16);for(const x of[0,5,11])rc(g,shade(t.side,.55),x,0,1,16);for(let x=0;x<16;x++)if(rnd()<.55)rc(g,t.lip,x,0,1,1+(rnd()*4|0))}]});
 const chev=(g,a,b,dx,dz)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const f=dx?(dx>0?x:15-x):(dz>0?y:15-y),l=Math.abs((dx?y:x)-7.5);rc(g,(f+l|0)%8<3?b:a,x,y)}};
 // Material of one block type: a single material or [side, top, bottom]
 function mats(ty,th,dir){
@@ -535,8 +918,11 @@ function mats(ty,th,dir){
   if(ty==='k')return mk(g=>{noise(g,'#c98f4e',.12);let x=2,y=1;for(let i=0;i<26;i++){rc(g,'#4a2d16',x,y);rnd()<.55?x++:y++;if(x>14){x=2+rnd()*5|0}if(y>14)y=3}edge(g,'#7a4f26')});
   if(ty==='l')return new T.MeshBasicMaterial({map:tex(g=>{noise(g,'#ff5a14',.2);for(let i=0;i<16;i++)rc(g,'#ffd23a',rnd()*16|0,rnd()*16|0,2,1)})});
   if(ty==='A'||ty==='B'){const c=ty==='A'?'#ff4fa8':'#35dcff';return mk(g=>{noise(g,c,.06);edge(g,'#fff');g.strokeStyle='#ffffff70';g.strokeRect(4.5,4.5,7,7)},{transparent:true,emissive:shade(c,.35)})}
-  if(ty==='t')return[mk(g=>{noise(g,shade(th.side,.55),.14);for(let x=0;x<16;x++){if(rnd()<.3)continue;for(let y=0;y<16;y++)if(rnd()<.78)rc(g,shade(rnd()<.25?'#9be05a':'#3f9a35',.8+rnd()*.4),x,y)}for(const y of[3,11])rc(g,'#2c6b26',0,y,16,1)}),plain(th.top),plain(th.under,.16)];
-  if(ty==='y')return[plain('#3f2b1c',.2),mk(g=>{noise(g,'#4d3523',.14);for(let i=0;i<6;i++){const x=1+rnd()*11|0,y=1+rnd()*12|0;rc(g,'#7a5838',x,y,3,2);rc(g,'#a07a52',x,y)}}),plain('#3f2b1c',.2)];
+  if(ty==='t')return[mk(g=>{noise(g,shade(th.side,.55),.14);for(let x=0;x<16;x++){if(rnd()<.3)continue;for(let y=0;y<16;y++)if(rnd()<.78)rc(g,shade(rnd()<.25?(th.vine||['#9be05a'])[0]:(th.vine||[0,'#3f9a35'])[1],.8+rnd()*.4),x,y)}for(const y of[3,11])rc(g,th.vine?shade(th.vine[1],.6):'#2c6b26',0,y,16,1)}),plain(th.top),plain(th.under,.16)];
+  if(ty==='y'){const c=th.mud||'#4d3523',d=shade(c,.8),l=shade(c,1.55);return[plain(th.mud?d:'#3f2b1c',.2),mk(g=>{noise(g,c,.14);for(let i=0;i<6;i++){const x=1+rnd()*11|0,y=1+rnd()*12|0;rc(g,th.mud?l:'#7a5838',x,y,3,2);rc(g,th.mud?'#ffffff90':'#a07a52',x,y)}}),plain(th.mud?d:'#3f2b1c',.2)]}
+  if(ty==='E'||ty==='F'){const c=ty==='E'?'#ff3b4e':'#2f7dff';return mk(g=>{noise(g,c,.05);edge(g,'#fff');for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=ty==='E'?Math.hypot(x-7.5,y-7.5):Math.abs(x-7.5)+Math.abs(y-7.5);if(d>3&&d<5)rc(g,'#ffffffd0',x,y)}},{transparent:true,emissive:shade(c,.28)})}
+  if(ty==='q')return[mk(g=>{noise(g,'#7a4fe0',.05);for(let y=5;y<15;y+=3)rc(g,'#d8dee8',0,y,16,1);rc(g,'#ffe14a',0,0,16,4)}),mk(g=>{chev(g,'#7a4fe0','#ffe14a',...dir);edge(g,'#3a2080')},{emissive:'#1c1038'}),plain('#4a2f90')];
+  if(ty==='H'){const p=PAT[th.pat||'grass'];return[mk(g=>p[1](g,th),{transparent:true}),mk(g=>p[0](g,th),{transparent:true}),mk(g=>noise(g,th.under,.16),{transparent:true})]}
   if(ty==='h')return[mk(g=>{noise(g,'#e0661a',.06);rc(g,'#fff1b8',0,2,16,2)}),mk(g=>chev(g,'#ff8420','#fff3c0',...dir),{emissive:'#3a1600'}),plain('#b34d10')];
   if(ty==='b')return[mk(g=>{noise(g,'#59616f',.06);rc(g,'#2b303b',0,1,16,6);for(let x=1;x<16;x+=5)rc(g,'#aab4c4',x,2,3,4)}),mk(g=>chev(g,'#333a47','#a9b6c8',...dir)),plain('#3b414d')];
   if(ty==='s'||ty==='S'){const c=ty==='s'?'#8c5a60':'#56698c';return[mk(g=>{noise(g,shade(c,.7),.08);rc(g,'#e9edf5',0,1,16,1)}),mk(g=>{noise(g,c,.06);edge(g,shade(c,.45));for(const x of[3,11])for(const y of[3,11])rc(g,'#1d2028',x,y,2,2)}),plain(shade(c,.5))]}
@@ -556,16 +942,16 @@ function inst(list,mat,par=grp){const m=new T.InstancedMesh(cube(),mat,list.leng
 const add=(par,geo,mat,x=0,y=0,z=0)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);par.add(o);return o},lam=c=>new T.MeshLambertMaterial({color:c}),bas=(c,o={})=>new T.MeshBasicMaterial({color:c,...o});
 function makeWorld(i){
   clearWorld();seed=77+i*991;const L=LEVELS[i],th=TH[L.th],deco=th.deco||'tree';W=build(L);grp=new T.Group();scene.add(grp);
-  const c=document.createElement('canvas');c.width=2;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,th.sky[0]);gr.addColorStop(.75,th.sky[1]);g.fillStyle=gr;g.fillRect(0,0,2,256);
-  scene.background?.dispose?.();const bg=new T.CanvasTexture(c);bg.encoding=T.sRGBEncoding;scene.background=bg;scene.fog=new T.Fog(th.sky[1],...(L.fog||(th.space?[60,190]:[40,150])));
+  const c=document.createElement('canvas');c.width=2;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);const haze=th.sea?'#'+new T.Color(th.sky[0]).lerp(new T.Color(th.sky[1]),.42).getHexString():th.sky[1];gr.addColorStop(0,th.sky[0]);gr.addColorStop(th.sea?.5:.75,haze);g.fillStyle=gr;g.fillRect(0,0,2,256);
+  scene.background?.dispose?.();const bg=new T.CanvasTexture(c);bg.encoding=T.sRGBEncoding;scene.background=bg;scene.fog=new T.Fog(haze,...(L.fog||(th.sea?[9,68]:th.space?[60,190]:[40,150])));
   sun.intensity=.8*th.sun;hemi.intensity=.75*Math.max(.8,th.sun);
-  const M={};world={gems:[],keys:[],floor:null,clouds:null,sky:null,fall:null,scroll:[],blades:[],flows:[],rings:[],spikes:[],bars:[],balls:[],lightning:th.lightning,hemi:hemi.intensity};
+  const M={};world={gems:[],keys:[],floor:null,clouds:null,sky:null,fall:null,scroll:[],blades:[],flows:[],rings:[],spikes:[],bars:[],balls:[],hidden:[],swap:null,launch:[],ropes:[],shots:[],fires:[],flock:null,lightning:th.lightning,hemi:hemi.intensity};
   for(const b of W.P){
-    const dir=b.ty==='b'?b.bd:b.f,key=b.ty+('bh'.includes(b.ty)?dir.join():'');
+    const dir=b.ty==='b'?b.bd:b.ty==='q'?[Math.sign(Math.round((b.to.x-b.x)/6)),0].map((v,i,a)=>i?(a[0]?0:Math.sign(b.to.z-b.z)):v):b.f,key=b.ty+('bhq'.includes(b.ty)?dir.join():'');
     if(!M[key]){M[key]=mats(b.ty,th,dir.map(Math.round));if('bh'.includes(b.ty))world.scroll.push({t:M[key][1].map,d:dir,v:b.ty==='h'?5:BLT})}
-    let m=M[key];if('kAB'.includes(b.ty))m=m.clone();
+    let m=M[key];if('kAB'.includes(b.ty))m=m.clone();if(b.ty==='H')m=m.map(x=>x.clone());
     if(th.rainbow&&b.ty==='n'){const h=(b.id*.075)%1;m=m.map((x,j)=>{x=x.clone();x.color.setHSL(h,.8,j===1?.72:.6);return x})}
-    const o=new T.Mesh(boxGeo(b.hx*2,b.hy*2,b.hz*2,Array.isArray(m)),m);o.position.set(b.x,b.y,b.z);o.castShadow=o.receiveShadow=true;b.o=o;grp.add(o);
+    const o=new T.Mesh(boxGeo(b.hx*2,b.hy*2,b.hz*2,Array.isArray(m)),m);o.position.set(b.x,b.y,b.z);o.castShadow=o.receiveShadow=true;b.o=o;grp.add(o);if(b.ty==='q')world.launch.push(b);if(b.ty==='H')world.hidden.push({b,m,g:add(grp,new T.OctahedronGeometry(.11),bas('#fff6c0',{fog:false}),b.x,b.y+.9,b.z)});
     if(b.ty==='s'||b.ty==='S'){const nx=Math.max(1,Math.round(b.hx*4)),nz=Math.max(1,Math.round(b.hz*4)),s=new T.InstancedMesh(new T.ConeGeometry(.17,.55,4),lam('#e8ecf4'),nx*nz),D=new T.Object3D();for(let a=0;a<nx*nz;a++){D.position.set(((a%nx+.5)/nx-.5)*b.hx*2,0,(((a/nx|0)+.5)/nz-.5)*b.hz*2);D.updateMatrix();s.setMatrixAt(a,D.matrix)}s.frustumCulled=false;s.castShadow=true;s.position.set(b.x,b.y,b.z);grp.add(s);world.spikes.push({b,s})}
     if(b.ty==='u'){const q=new T.Group();q.position.set(b.x,b.y+.56,b.z);const r=Math.min(b.hx,b.hz)*1.7;for(const a of[0,1])add(q,new T.BoxGeometry(a?r:.26,.06,a?.26:r),lam('#cfe9f2'));grp.add(q);world.blades.push(q);
       const t=tex(g=>{g.clearRect(0,0,16,16);for(let k=0;k<7;k++)rc(g,'#ffffff',rnd()*16|0,rnd()*16|0,1,3+rnd()*5)});t.repeat.set(1,.45);add(grp,boxGeo(b.hx*1.9,b.h,b.hz*1.9),new T.MeshBasicMaterial({map:t,transparent:true,opacity:.55,depthWrite:false,side:T.DoubleSide,color:th.space?'#9befff':'#ffffff'}),b.x,b.y+.5+b.h/2,b.z);world.flows.push(t)}
@@ -576,6 +962,20 @@ function makeWorld(i){
   for(const r of W.rings){const o=new T.Group();o.position.set(r.x,r.cy,r.z);o.rotation.y=r.f[0]?Math.PI/2:0;add(o,new T.TorusGeometry(.95,.13,6,16),new T.MeshLambertMaterial({color:'#4fe3ff',emissive:'#0b7fa8'}));add(o,new T.CircleGeometry(.85,16),bas('#aef4ff',{transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false}));grp.add(o);world.rings.push({r,o})}
   for(const h of W.bars){const o=new T.Group();o.position.set(h.x,h.y,h.z);add(o,new T.BoxGeometry(h.L*2,.34,.34),new T.MeshBasicMaterial({map:tex(g=>{for(let x=0;x<16;x++)rc(g,x%8<4?'#ff4a1c':'#ffd23a',x,0,1,16)})})).geometry.attributes.uv.array.forEach((v,j,a)=>{if(j%2===0)a[j]=v*h.L*1.5});add(o,new T.BoxGeometry(.7,.8,.7),lam('#3a3f4c'),0,-.05);o.traverse(x=>x.castShadow=true);grp.add(o);world.bars.push({h,o})}
   for(const h of W.pend){const o=new T.Group(),d=lam('#3a3f4c');o.position.set(h.x,h.y+h.R,h.z);add(o,new T.BoxGeometry(.1,h.R,.1),d,0,-h.R/2);add(o,new T.BoxGeometry(.6,.4,.6),d);const k=add(o,new T.IcosahedronGeometry(.68,0),new T.MeshLambertMaterial({color:'#d8392b',emissive:'#4a0b06',flatShading:true}),0,-h.R);for(const a of[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,-1,0]]){const s=add(k,new T.ConeGeometry(.14,.34,4),lam('#f2f4f8'),a[0]*.74,a[1]*.74,a[2]*.74);s.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(...a))}o.traverse(x=>x.castShadow=true);grp.add(o);world.balls.push({h,o,ax:new T.Vector3(h.f[0],0,h.f[1])})}
+  world.swap=[M.E,M.F];
+  for(const r of W.zips){const o=new T.Group(),v=new T.Vector3(r.e[0]-r.a[0],r.e[1]-r.a[1],r.e[2]-r.a[2]),L=v.length(),wood=lam('#8a5f36');   // rope between two frames
+    const k=add(o,new T.BoxGeometry(.09,.09,L),lam(th.rope||'#e0bd7c'),(r.a[0]+r.e[0])/2,(r.a[1]+r.e[1])/2,(r.a[2]+r.e[2])/2);k.lookAt(r.e[0],r.e[1],r.e[2]);
+    for(const p of[r.a,r.e]){const q=(a,b,c,x,y)=>add(o,new T.BoxGeometry(r.f[0]?c:a,b,r.f[0]?a:c),wood,p[0]+(r.f[0]?0:x),p[1]+y,p[2]+(r.f[0]?x:0));q(2.3,.22,.22,0,.12);for(const x of[-1.05,1.05]){q(.2,3.1,.2,x,-1.4);q(.6,.4,.6,x,-3.1)}}
+    const h=add(o,new T.BoxGeometry(.34,.26,.34),lam('#e5432d'),...r.a);o.traverse(x=>x.castShadow=true);grp.add(o);world.ropes.push({r,h})}
+  for(const h of W.shots){const o=new T.Group(),c=-h.s*(h.R+.9),d=lam('#2f3440');o.position.set(h.x+h.r[0]*c,h.y,h.z+h.r[1]*c);o.rotation.y=Math.atan2(h.r[0]*h.s,h.r[1]*h.s);   // cannon looking at the path
+    add(o,new T.BoxGeometry(1.8,1,2),lam(th.side),0,-1.05,-.2);add(o,new T.BoxGeometry(1.9,.2,2.1),lam(th.top),0,-.5,-.2);const k=add(o,new T.BoxGeometry(.72,.72,1.5),d,0,.05,0);add(o,new T.BoxGeometry(.9,.9,.3),d,0,.05,.7);for(const x of[-.52,.52])add(o,new T.BoxGeometry(.2,.7,.7),lam('#8a5f36'),x,-.15,-.2);
+    const q=add(grp,new T.IcosahedronGeometry(.45,1),new T.MeshLambertMaterial({color:'#3a3f4c',emissive:'#5a1606',flatShading:true}));q.castShadow=true;grp.add(o);world.shots.push({h,o,k,q})}
+  for(const h of W.fires){const o=new T.Group(),n=Math.max(4,Math.round(h.w*6)),f=[];o.position.set(h.x,h.y,h.z);o.rotation.y=h.f[0]?Math.PI/2:0;add(o,new T.BoxGeometry(h.w*2,.08,1),lam('#2a2224'),0,.03);
+    for(let k=0;k<n;k++){const x=((k+.5)/n-.5)*h.w*2,a=add(o,new T.ConeGeometry(.34,2.5,4),bas('#ff7a1a',{transparent:true,opacity:.9}),x,0,(k%2-.5)*.3),b=add(a,new T.ConeGeometry(.19,1.5,4),bas('#ffe86a'),0,-.4);f.push(a)}grp.add(o);world.fires.push({h,f})}
+  if(W.chase)world.big=giant(L.big||'ball',th.big);
+  if(th.sea||th.fly){const n=th.sea?26:12,w=th.sea?1:2,body=new T.InstancedMesh(cube(),lam('#fff'),n),wing=new T.InstancedMesh(cube(),lam('#fff'),n*w),C=new T.Color(),list=[];
+    for(let i=0;i<n;i++){const b=W.P[rnd()*W.P.length|0],c=th.sea?['#ffb03a','#ff6f8f','#ffe14a','#5fe0ff','#ffffff'][rnd()*5|0]:th.fly;list.push([b.x+rnd()*16-8,b.y+(th.sea?rnd()*9-3:5+rnd()*7),b.z+rnd()*16-8,6+rnd()*9,(rnd()<.5?-1:1)*(.14+rnd()*.16),rnd()*6.28,.7+rnd()*.6]);body.setColorAt(i,C.set(c));for(let k=0;k<w;k++)wing.setColorAt(i*w+k,C)}
+    body.frustumCulled=wing.frustumCulled=false;grp.add(body,wing);world.flock={body,wing,list,w}}
   // scenery: roots under the blocks, floating islands, clouds
   const cubes=[],put=(x,y,z,col,s=1)=>cubes.push([x,y,z,shade(col,.88+rnd()*.24),s]);
   const under=b=>W.P.some(a=>a!==b&&a.y<b.y-1&&a.y>b.y-8&&Math.abs(a.x-b.x)<a.hx+b.hx+1&&Math.abs(a.z-b.z)<a.hz+b.hz+1);
@@ -585,6 +985,8 @@ function makeWorld(i){
   const isl=(16+W.path.length*.45)*(th.dense?1.6:1);
   for(let n=0,k=0;n<isl&&k<500;k++){const b=W.P[rnd()*W.P.length|0],a=rnd()*6.28,d=11+rnd()*(th.space?34:26),x=Math.round(b.x+Math.cos(a)*d),z=Math.round(b.z+Math.sin(a)*d),r=2+rnd()*3;
     if(!far(x,z,r+(th.space?9:5.5)))continue;n++;const y=Math.round(b.y-4+rnd()*7),[t0,t1]=th.tree;
+    if(deco==='jelly'&&n%3){const c=n%2?t0:t1,h=rnd()*5;put(x,y+h,z,c,[2.2,.9,2.2]);put(x,y+h+.7,z,c,[1.5,.6,1.5]);for(const i of[-.7,0,.7])for(const j of[-.7,.7])put(x+i,y+h-1.3-rnd()*.5,z+j,c,[.16,1.9,.16]);continue}
+    if(deco==='ship'&&n%2){put(x,y,z,t1,[2.4,1.1,5]);put(x,y+.8,z,shade(t1,1.25),[3,.7,6.2]);put(x,y+1.4,z-2.6,t1,[2.8,.8,1.2]);put(x,y+4,z,t1,[.35,6,.35]);put(x,y+4.6,z+.25,t0,[3.4,2.6,.15]);put(x,y+6.9,z+.25,t0,[2.4,1.3,.15]);put(x,y+7.9,z,'#e5432d',[.1,.5,1]);continue}
     if(deco==='satellite'&&n%2){put(x,y,z,t0,[1.6,1.6,2.4]);for(const s of[-1,1]){put(x+s*1.4,y,z,'#8a93a3',[1.4,.2,.2]);put(x+s*3.6,y,z,t1,[3.2,.15,1.8])}put(x,y+1.2,z,'#c9d0dc',[.2,1,.2]);continue}
     for(let h=0;h<r+1;h++)for(let i=-r|0;i<=r;i++)for(let j=-r|0;j<=r;j++)if(Math.hypot(i,j)<r-h*1.05+rnd()*.7)put(x+i,y-h,z+j,h?th.under:th.top);
     if(deco==='cactus'){for(let h=1;h<4;h++)put(x,y+h,z,t0);put(x+1,y+2,z,t0);put(x+1,y+3,z,t0)}
@@ -593,12 +995,27 @@ function makeWorld(i){
     else if(deco==='chimney'){const t=3+(rnd()*3|0);for(let h=1;h<=t;h++)put(x,y+h,z,h===t||h===t-2?t0:t1,[1.5,1,1.5]);for(let s=0;s<3;s++)put(x+s*.7,y+t+1.4+s*1.3,z+rnd(),'#d9dde2',.8+s*.45)}
     else if(deco==='toys'){const q=()=>toys[rnd()*toys.length|0];for(let i=-1;i<=1;i++)put(x+i*1.1,y+1.1,z,q(),1.05);for(let i=0;i<2;i++)put(x-.5+i*1.1,y+2.15,z,q(),1.05);put(x,y+3.2,z,q(),1.05)}
     else if(deco==='tower'){const t=4+(rnd()*3|0);for(let h=1;h<=t;h++)put(x,y+h,z,t1,[2,1,2]);for(const i of[-1,1])for(const j of[-1,1])put(x+i,y+t+.9,z+j,t1,.8);put(x,y+t+1,z,t0,[1.7,1,1.7]);put(x,y+t+2,z,t0,1)}
+    else if(deco==='coral'){for(let q=0;q<5;q++){let a=x+rnd()*3-1.5,b=z+rnd()*3-1.5;const c=q%2?t1:t0;for(let h=1;h<2+rnd()*4;h++){put(a,y+h*.75,b,c,.72);if(rnd()<.5)put(a+(rnd()<.5?-.7:.7),y+h*.75+.3,b,c,.5);a+=(rnd()-.5)*.7;b+=(rnd()-.5)*.7}}}
+    else if(deco==='kelp'){for(let q=0;q<5;q++){const a=x+rnd()*3-1.5,b=z+rnd()*3-1.5,t=6+rnd()*8;for(let h=1;h<t;h++){put(a+Math.sin(h*.7+q)*.5,y+h,b,q%2?t1:t0,[.35,1,.35]);if(h%2)put(a+Math.sin(h*.7+q)*.5+(h%4<2?.4:-.4),y+h,b,t0,[.6,.3,.25])}}}
+    else if(deco==='palm'){const t=5+(rnd()*2|0),d=rnd()<.5?-.35:.35;for(let h=0;h<t;h++)put(x+d*h*h*.14,y+1+h*.95,z,t1,[.55,1,.55]);const a=x+d*t*t*.12,b=y+t+.7;for(const [i,j] of[[1,0],[-1,0],[0,1],[0,-1]]){put(a+i*1,b+.15,z+j*1,t0,[i?1.5:.6,.25,j?1.5:.6]);put(a+i*2.1,b-.3,z+j*2.1,t0,[i?1.1:.5,.25,j?1.1:.5])}put(a+.5,b-.3,z+.3,'#6a4528',.45)}
+    else if(deco==='lolly'){for(let q=0;q<2;q++){const a=x+q*2.4-1.2,t=2.6+rnd()*2.4,c=q?t1:t0;put(a,y+.5+t/2,z+q,'#ffffff',[.25,t,.25]);for(const k of[[2.3,1.1,.5],[1.1,2.3,.5],[1.8,1.8,.48]])put(a,y+t+1.4,z+q,c,k);put(a,y+t+1.4,z+q,'#ffffff',[.9,.9,.6]);put(a,y+t+1.4,z+q,c,[.45,.45,.7])}}
+    else if(deco==='cupcake'){put(x,y+1.2,z,t1,[2,1.5,2]);put(x,y+2.2,z,t0,[2.6,.7,2.6]);put(x,y+2.8,z,t0,[1.9,.7,1.9]);put(x,y+3.4,z,t0,[1.1,.7,1.1]);put(x,y+4,z,'#e5304a',.6)}
+    else if(deco==='cone'){for(let h=0;h<4;h++)put(x,y+1+h*.8,z,t1,[.7+h*.4,.85,.7+h*.4]);put(x,y+4.6,z,t0,[2.6,1.4,2.6]);put(x,y+5.6,z,'#fff6e0',[1.9,1.1,1.9]);put(x,y+6.4,z,'#e5304a',.6)}
+    else if(deco==='grave'){for(let q=0;q<3;q++){const a=x+q*1.5-1.5,b=z+rnd()*2-1;put(a,y+1,b,t0,[.85,1.2,.3]);put(a,y+1.7,b,t0,[.55,.3,.3])}put(x+rnd(),y+1.6,z-1.6,t1,[.3,2.6,.3])}
+    else if(deco==='pumpkin'){for(let q=0;q<2;q++){const a=x+q*2.2-1.1,b=z+q*.8,k=1.1+rnd()*.6;put(a,y+.5+k*.45,b,'#f08a2a',[k*1.25,k*.9,k*1.25]);put(a,y+.6+k,b,t0,[.25,.4,.25]);for(const s of[-1,1])for(const e of[-.25,.25])put(a+e*k,y+.6+k*.5,b+s*k*.63,'#ffe86a',[.2*k,.2*k,.06])}}
+    else if(deco==='dead'){const t=4+(rnd()*3|0);put(x,y+t/2+.5,z,t0,[.6,t,.6]);for(let q=0;q<4;q++){const s=q%2?1:-1,h=y+2+q*.9;put(x+(q<2?s*.9:0),h,z+(q<2?0:s*.9),t0,q<2?[1.5,.3,.3]:[.3,.3,1.5]);put(x+(q<2?s*1.6:0),h+.5,z+(q<2?0:s*1.6),t0,[.25,1.1,.25])}}
+    else if(deco==='volcano'){for(let h=0;h<5;h++)put(x,y+.8+h*.9,z,h>3?t0:t1,[4.4-h*.8,.95,4.4-h*.8]);for(const [i,j] of[[1.2,.3],[-.5,1.3]])put(x+i,y+2.4,z+j,t0,[.4,2.4,.4])}
+    else if(deco==='ribs'){put(x,y+3,z,t0,[.55,.5,6.4]);for(let q=0;q<5;q++){const w=1.9-Math.abs(q-2)*.3,b=z-2.6+q*1.3;for(const s of[-1,1]){put(x+s*w*.6,y+2.9,b,t0,[w,.3,.35]);put(x+s*w,y+1.9,b,t0,[.3,2,.35])}}put(x,y+2.9,z+3.9,t0,[1.5,1.1,1.5]);put(x,y+2.6,z+5,t1,[1,.6,1.1])}
+    else if(deco==='egg'){for(let q=0;q<3;q++){const a=x+[0,1.7,-1.5][q],b=z+[0,.8,1.1][q],k=.8+rnd()*.5;put(a,y+.5+k,b,t0,[k*1.3,k*1.9,k*1.3]);put(a,y+.4+k*.9,b,t0,[k*1.6,k*1.2,k*1.6]);put(a+.2,y+.5+k*1.2,b,t1,[k*1.36,k*.35,k*.5]);put(a,y+.5+k*.6,b+.1,t1,[k*.5,k*.35,k*1.66])}}
+    else if(deco==='books'){const c=['#a83a34','#3a6a9a','#3f7f56','#c89a3a','#7a4a8a'];for(let h=0;h<6+rnd()*4;h++)put(x+rnd()*.5-.25,y+.75+h*.5,z+rnd()*.5-.25,c[rnd()*5|0],[2.4,.48,1.7])}
+    else if(deco==='house'){const t=5+(rnd()*4|0);put(x,y+t/2+.5,z,t1,[2.6,t,2.6]);for(let h=0;h<4;h++)put(x,y+t+.8+h*.7,z,t0,[3.2-h*.85,.75,3.2-h*.85]);for(let h=2;h<t;h+=2)for(const s of[-1,1]){put(x+(h%4?.6:-.6),y+h,z+s*1.31,'#ffd86a',[.5,.8,.06]);put(x+s*1.31,y+h+1,z,'#ffd86a',[.06,.8,.5])}}
     else if(deco==='rock'){for(let q=0;q<3;q++)put(x+rnd()*2-1,y+.8+rnd()*.5,z+rnd()*2-1,q?t1:t0,.7+rnd())}
     else if(deco!=='satellite'){const t=3+(rnd()*2|0);for(let h=1;h<=t;h++)put(x,y+h,z,t1);
       for(let h=0;h<3;h++){const w=h===2?1:2;for(let i=-w;i<=w;i++)for(let j=-w;j<=w;j++)if(Math.abs(i)+Math.abs(j)<w*2-(h===2?0:rnd()*.8))put(x+i,y+t+h,z+j,th.spots&&(i*3+j*5+h)%7===0?'#fff':t0)}}}
   inst(cubes,new T.MeshLambertMaterial({map:tex(g=>noise(g,'#ffffff',.12))})).receiveShadow=true;
   const cx=W.P.reduce((s,b)=>s+b.x,0)/W.P.length,cz=W.P.reduce((s,b)=>s+b.z,0)/W.P.length,maxY=Math.max(...W.P.map(b=>b.y));
-  if(!th.glow&&!th.space){const cl=[];for(let n=0;n<40;n++){const x=cx+(rnd()-.5)*220,z=cz+(rnd()-.5)*220,y=W.minY+14+rnd()*(20+maxY-W.minY);if(maxY-W.minY>12&&!far(x,z,16))continue;for(let k=0;k<4;k++)cl.push([x+rnd()*8,y+rnd()*1.5,z+rnd()*6,'#fff',[5+rnd()*7,1.6,4+rnd()*5]])}
+  if(th.sea){const l=[];for(let n=0;n<16;n++)l.push([cx+(rnd()-.5)*110,(W.minY+maxY)/2+10,cz+(rnd()-.5)*110,'#fff',[1+rnd()*3,90,1+rnd()*3]]);inst(l,new T.MeshBasicMaterial({transparent:true,opacity:.055,depthWrite:false,fog:false}))}   // light from the surface
+  else if(!th.glow&&!th.space&&!th.cave){const cl=[];for(let n=0;n<40;n++){const x=cx+(rnd()-.5)*220,z=cz+(rnd()-.5)*220,y=W.minY+14+rnd()*(20+maxY-W.minY);if(maxY-W.minY>12&&!far(x,z,16))continue;for(let k=0;k<4;k++)cl.push([x+rnd()*8,y+rnd()*1.5,z+rnd()*6,'#fff',[5+rnd()*7,1.6,4+rnd()*5]])}
     if(cl.length)world.clouds=inst(cl,new T.MeshBasicMaterial({transparent:true,opacity:th.stars?.12:th.weather?.[0]==='rain'?.35:.8,depthWrite:false}))}
   if(th.floor){const fm=th.glow?new T.MeshBasicMaterial({map:tex(g=>{noise(g,th.floor,.22);for(let i=0;i<14;i++)rc(g,th.lightning?'#c9b8ff':'#ffc93a',rnd()*16|0,rnd()*16|0,3,1)})}):new T.MeshLambertMaterial({map:tex(g=>noise(g,th.floor,.06))});
     fm.map.repeat.set(160,160);const fl=add(grp,new T.PlaneGeometry(500,500),fm,cx,W.minY-9,cz);fl.rotation.x=-Math.PI/2;world.floor=fl}
@@ -609,10 +1026,17 @@ function makeWorld(i){
       const o=new T.Group(),v=new T.Vector3(x,y,z).normalize().multiplyScalar(130);o.position.copy(v);inst(l,lit?new T.MeshBasicMaterial({fog:false}):new T.MeshLambertMaterial({fog:false}),o);
       if(ring){const q=add(o,new T.RingGeometry(r*1.45,r*2.1,28),bas(ring,{side:T.DoubleSide,transparent:true,opacity:.75,fog:false}));q.rotation.set(1.25,.35,0)}sky.add(o)}
     if(th.blackHole){const o=new T.Group();o.position.set(-34,34,-120);add(o,new T.SphereGeometry(13,20,14),bas('#000',{fog:false}));const q=add(o,new T.RingGeometry(16,34,40),bas('#ff9a3c',{side:T.DoubleSide,transparent:true,opacity:.8,fog:false}));q.rotation.set(1.32,.25,0);const q2=add(o,new T.RingGeometry(14,16.4,40),bas('#ffe3b0',{side:T.DoubleSide,fog:false}));q2.lookAt(0,0,0);sky.add(o);world.disk=q}}
-  if(th.weather&&!calm){const [kind,col,sp,n]=th.weather,ln=kind==='rain',a=Array.from({length:n*3},()=>rnd()*36),p=new Float32Array(n*(ln?6:3)),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));
-    const o=ln?new T.LineSegments(g,new T.LineBasicMaterial({color:col,transparent:true,opacity:.45})):new T.Points(g,new T.PointsMaterial({color:col,size:kind==='snow'?.14:.24}));o.frustumCulled=false;grp.add(o);world.fall={o,a,p,sp,n,ln,dx:kind==='leaves'?sp*.8:0}}
-  parts.helm.visible=!!th.space;
+  const wth=th.weather||th.sea&&['bubbles','#e6fbff',-2.2,90];if(wth&&!calm){const [kind,col,sp,n]=wth,ln=kind==='rain',a=Array.from({length:n*3},()=>rnd()*36),p=new Float32Array(n*(ln?6:3)),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));
+    const o=ln?new T.LineSegments(g,new T.LineBasicMaterial({color:col,transparent:true,opacity:.45})):new T.Points(g,new T.PointsMaterial({color:col,size:kind==='snow'?.14:kind==='embers'?.12:kind==='bubbles'?.17:.24}));o.frustumCulled=false;grp.add(o);world.fall={o,a,p,sp,n,ln,dx:kind==='leaves'?sp*.8:0,sway:kind==='bubbles'||kind==='embers'}}
+  parts.helm.visible=!!(th.space||th.sea);
 }
+// The giant that chases you: a rolling ball, a ghost or a dragon (about 2 blocks wide)
+function giant(kind,col){const o=new T.Group(),neck=[],bx=(w,h,d,c,x,y,z,par=o,m)=>{const k=add(par,new T.BoxGeometry(w,h,d),m||lam(c),x,y,z);k.castShadow=true;return k};let jaw=null;
+  if(kind==='ball'){const l=[],r=4,[a,b,c]=col||['#8d8a86','#6f6c69','#a5a29c'];for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){const d=Math.hypot(i,j,k);if(d<=r+.3&&d>r-1.1)l.push([i,j,k,shade([a,b,a,c][Math.floor((Math.atan2(j,k)+3.2)*1.27+i*.3+9)%4],.94+rnd()*.12),1])}const k=new T.Group();k.scale.setScalar(.4);inst(l,lam('#fff'),k).castShadow=true;o.add(k);neck.push(k)}
+  else if(kind==='ghost'){const m=new T.MeshLambertMaterial({color:'#f2f4ff',emissive:'#4a4f80',transparent:true,opacity:.9});bx(2.2,2,1.7,'',0,.3,0,o,m);bx(1.7,.6,1.4,'',0,1.5,0,o,m);for(const x of[-.75,0,.75])neck.push(bx(.55,.8,1.3,'',x,-1,.1,o,m));for(const x of[-1.3,1.3])neck.push(bx(.5,.9,.6,'',x,.3,-.5,o,m));for(const x of[-.48,.48]){bx(.42,.6,.1,'#1c1a30',x,.65,-.87);bx(.14,.16,.1,'#ffffff',x+.08,.8,-.92)}jaw=bx(.7,.35,.1,'#1c1a30',0,-.15,-.87)}
+  else{const [a,b,c]=col||['#d8392b','#8f1f1c','#ffca6a'];bx(1.7,1.1,1.5,a,0,.45,.2);bx(1.2,.6,1.3,a,0,.25,-1.1);for(const x of[-.35,.35]){bx(.22,.2,.2,b,x,.62,-1.55);bx(.34,.34,.12,'#ffe86a',x*1.7,.75,-.58);bx(.12,.3,.14,'#1c1a30',x*1.7,.75,-.62);bx(.25,.25,1.1,c,x*1.9,1.2,.7);bx(.2,.2,.5,c,x*1.9,1.45,1.3)}
+    jaw=new T.Group();jaw.position.set(0,-.05,-.2);o.add(jaw);bx(1.1,.3,1.5,b,0,-.15,-.75,jaw);for(const x of[-.42,-.14,.14,.42])bx(.13,.22,.13,'#ffffff',x,.05,-1.4,jaw);for(let i=0;i<6;i++){const g=new T.Group(),k=1.35-i*.13;bx(k,k,1.15,i%2?b:a,0,0,0,g);bx(.25,.45,.5,c,0,k/2+.15,0,g);if(i===2)for(const s of[-1,1]){const w=new T.Group();w.position.x=s*.5;bx(2.6,.16,1.5,b,s*1.5,0,0,w);bx(1.4,.14,1,a,s*3.3,0,.3,w);g.add(w);g[s<0?'wl':'wr']=w}grp.add(g);neck.push(g)}}
+  grp.add(o);return{kind,o,neck,jaw,yaw:null,roll:0}}
 function flag(b,col,h){const g=new T.Group(),p=add(g,new T.BoxGeometry(.12,h,.12),lam('#5b3a22'),0,h/2),f=add(g,new T.BoxGeometry(h*.42,h*.28,.06),lam(col),h*.21+.05,h*.84);
   const e=b.fl.includes('e'),s=e?0:1;g.position.set(b.x+(b.hx-.3)*s,b.y+.5,b.z+(b.hz-.3)*s);g.rotation.y=-Math.atan2(b.f[1],b.f[0])+Math.PI/2;g.traverse(o=>o.castShadow=true);grp.add(g);b.flag=f}
 
@@ -637,7 +1061,7 @@ let ac,snd=true;
 function beep(f,f2,d,ty='square',vol=.05,w=0){if(!snd||!ac)return;const t=ac.currentTime+w,o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
 const seq=(n,d,v=.05)=>n.forEach((f,i)=>beep(f,f,d*1.4,'square',v,i*d));
 const SFX={jump:()=>beep(260,480,.12),land:()=>beep(140,80,.06,'triangle',.08),boing:()=>beep(180,900,.3,'sine',.12),crack:()=>beep(110,60,.15,'sawtooth',.05),die:()=>beep(400,70,.4,'sawtooth',.06),
- zoom:()=>beep(220,1100,.22,'sawtooth',.035),fan:()=>beep(160,420,.5,'triangle',.07),ring:()=>seq([784,1175],.06),key:()=>seq([659,880,1319],.08),
+ zoom:()=>beep(220,1100,.22,'sawtooth',.035),fan:()=>beep(160,420,.5,'triangle',.07),ring:()=>seq([784,1175],.06),swim:()=>beep(320,620,.2,'sine',.09),shot:()=>{beep(120,900,.3,'sawtooth',.045);beep(300,1400,.25,'sine',.06)},grab:()=>beep(700,500,.12,'triangle',.08),boom:v=>beep(95,38,.22,'triangle',v),key:()=>seq([659,880,1319],.08),
  gem:()=>seq([880,1320],.08),cp:()=>seq([523,659,784],.09),win:()=>seq([523,659,784,1047,784,1047],.12,.06)};
 const wake=()=>{try{ac??=new(window.AudioContext||webkitAudioContext)();ac.resume().catch(()=>{})}catch(e){}};
 
@@ -659,13 +1083,13 @@ function load(i){lv=i;makeWorld(i);cp=W.path[0];S=spawn(cp);prev=[...S.p];time=f
 function play(i){wake();load(i);mode='play';show();toast(LEVELS[i].tip,5);progress();lock();cv.focus()}
 // Short note for the Lab's "Who's playing what?" page: where this player is and how often they fell there
 function progress(){const c=W.path.filter(b=>b.fl.includes('c')&&b.pi<=(cp.pi||0)).length;note(`Seviye ${lv+1} · ${LEVELS[lv].name}${falls?` · ${falls} düşüş`:''}${c?` · ${c}. kayıt noktası`:''}`)}
-function show(){$('menu').hidden=mode!=='menu';$('hud').hidden=mode==='menu';$('pause').hidden=mode!=='pause';$('win').hidden=mode!=='win';$('jump').hidden=!(touch&&mode==='play');if(mode!=='play'){$('stick').hidden=true;sid=null;mx=my=0;for(const k in keys)keys[k]=0;jb=false;if(document.pointerLockElement)document.exitPointerLock()}if(mode==='menu'||mode==='win')$('toast').style.opacity=0;$('lname').textContent=`${lv+1}. ${LEVELS[lv].name}`}
-// Menu: 5 world tabs with 10 levels each
+function show(){$('menu').hidden=mode!=='menu';$('hud').hidden=mode==='menu';$('pause').hidden=mode!=='pause';$('win').hidden=mode!=='win';$('jump').hidden=!(touch&&mode==='play');if(mode!=='play'){$('stick').hidden=true;sid=null;mx=my=0;for(const k in keys)keys[k]=0;jb=tap=false;if(document.pointerLockElement)document.exitPointerLock()}if(mode==='menu'||mode==='win')$('toast').style.opacity=0;$('lname').textContent=`${lv+1}. ${LEVELS[lv].name}`}
+// Menu: 10 world tabs with 10 levels each
 const stars=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=sv.done[i]?.s||0;return s};
 function menu(w=(sv.open-1)/10|0){mode='menu';wsel=w;const cur=sv.open-1;load(w===(cur/10|0)?cur:w*10);
   $('tabs').innerHTML=WORLDS.map((n,i)=>`<button data-w="${i}" aria-pressed="${i===w}" aria-label="Dünya ${i+1}, ${n}" style="--top:${TH[LEVELS[i*10].th].top}">${i*10+1}–${i*10+10}</button>`).join('');
   $('wname').innerHTML=`<b>Dünya ${w+1}: ${WORLDS[w]}</b><span>${stars(w*10,w*10+10)} / 30 yıldız</span>`;
-  $('grid').innerHTML=LEVELS.slice(w*10,w*10+10).map((l,j)=>{const i=w*10+j,o=i<sv.open,d=sv.done[i],t=TH[l.th];return`<button data-i="${i}" ${o?'':'disabled'} title="${l.name}" aria-label="Seviye ${i+1}, ${l.name}${o?'':', kilitli'}" style="--top:${t.top};--side:${t.side}">${i+1}<span>${o?(d?d.s+' / 3 yıldız':'Yeni'):'Kilitli'}</span></button>`}).join('');
+  $('grid').innerHTML=LEVELS.slice(w*10,w*10+10).map((l,j)=>{const i=w*10+j,o=i<sv.open,d=sv.done[i],t=TH[l.th];return`<button data-i="${i}" ${o?'':'disabled'} title="${l.name}" aria-label="Seviye ${i+1}, ${l.name}${o?d?`, ${d.s} yıldız`:'':', kilitli'}" style="--top:${t.top};--side:${t.side}">${i+1}<span>${o?(d?'★'.repeat(d.s)+'☆'.repeat(3-d.s):'Yeni'):'Kilitli'}</span></button>`}).join('');
   $('bunlock').hidden=!admin||sv.open>=N;$('bplay').textContent=sv.open>1?`Devam et: Seviye ${sv.open}`:'Oyna';show()}
 function die(){if(dead)return;dead=.55;falls++;progress();SFX.die();burst(S.p[0],Math.max(S.p[1],S.gy-9)+.8,S.p[2],'#f4a51c',14)}
 function respawn(){const t=S.t,ks=S.ks;S=spawn(cp);S.t=t;S.ks=ks;prev=[...S.p];dead=0;yaw=face=dirYaw(cp);acc=0}
@@ -677,7 +1101,8 @@ function win(){mode='win';SFX.win();const n=got.filter(Boolean).length,L=LEVELS[
 const pauseOn=()=>{if(mode==='play'){mode='pause';$('ptip').textContent=LEVELS[lv].tip;show();$('bres').focus()}},resume=()=>{mode='play';show();lock();cv.focus()};
 
 /* input */
-let mx=0,my=0,jb=false,sid=null,sx=0,sy=0,lid=null,lx=0,ly=0;
+let mx=0,my=0,jb=false,tap=false;const pressJump=()=>{if(mode==='play'){tap=true;S.jh=false}};
+let sid=null,sx=0,sy=0,lid=null,lx=0,ly=0;
 function lock(){if(touch||!cv.requestPointerLock)return;try{cv.requestPointerLock()?.catch?.(()=>{})}catch(e){}}
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='play')pauseOn()});
 const look=(dx,dy,k)=>{yaw-=dx*k;pitch=Math.max(-1.2,Math.min(1.35,pitch+dy*k));lookT=0};
@@ -689,10 +1114,10 @@ cv.addEventListener('pointerdown',e=>{if(mode!=='play')return;wake();
 addEventListener('pointermove',e=>{if(e.pointerId===sid){let x=(e.clientX-sx)/50,y=(e.clientY-sy)/50,l=Math.hypot(x,y);if(l>1)x/=l,y/=l;mx=x;my=y;$('stick').firstChild.style.transform=`translate(${x*36}px,${y*36}px)`}
   else if(e.pointerId===lid&&!document.pointerLockElement&&mode==='play'){look(e.clientX-lx,e.clientY-ly,.006);lx=e.clientX;ly=e.clientY}});
 const up=e=>{if(e.pointerId===sid){sid=null;mx=my=0;$('stick').hidden=true}if(e.pointerId===lid)lid=null};addEventListener('pointerup',up);addEventListener('pointercancel',up);
-$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jb=true});for(const n of['pointerup','pointercancel','pointerleave'])$('jump').addEventListener(n,()=>jb=false);
+$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jb=true;pressJump()});for(const n of['pointerup','pointercancel','pointerleave'])$('jump').addEventListener(n,()=>jb=false);
 for(const o of[cv,$('jump')])o.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false}); // no double-tap zoom on iPhone and iPad
 for(const t of['gesturestart','gesturechange','dblclick','contextmenu'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
-addEventListener('keydown',e=>{if(mode==='play'){if(/Arrow|Space/.test(e.code))e.preventDefault();keys[e.code]=1;if(e.repeat)return;
+addEventListener('keydown',e=>{if(mode==='play'){if(/Arrow|Space/.test(e.code))e.preventDefault();keys[e.code]=1;if(e.repeat)return;if(e.code==='Space')pressJump();
     if(e.code==='KeyC')$('bcam').click();if(e.code==='KeyR'&&!dead){falls++;respawn();progress()}if(e.code==='KeyP'||e.code==='Escape')pauseOn()}
   else if(mode==='pause'&&e.code==='KeyP')resume();if(e.code==='KeyM'&&!e.repeat)$('bsnd').click()});
 addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0;pauseOn()});document.addEventListener('visibilitychange',()=>document.hidden&&pauseOn());
@@ -701,19 +1126,21 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b&&+b.dataset.w!==ws
 $('bplay').onclick=()=>play(sv.open-1);$('bunlock').onclick=()=>{sv.open=N;save();menu(wsel)};
 $('bcam').onclick=()=>{fp=!fp;pitch=fp?.25:.38;if(mode==='play')cv.focus()};$('bsnd').onclick=()=>{snd=!snd;wake();$('bsnd').textContent=snd?'Ses açık':'Ses kapalı';if(mode==='play')cv.focus()};
 $('bpause').onclick=pauseOn;$('bres').onclick=resume;$('bre').onclick=$('bagain').onclick=()=>play(lv);$('bnext').onclick=()=>play(lv+1);document.querySelectorAll('.tomenu').forEach(b=>b.onclick=()=>menu(lv/10|0));
-function input(){let x=mx,z=my;if(keys.KeyD)x++;if(keys.KeyA)x--;if(keys.KeyW||keys.ArrowUp)z--;if(keys.KeyS||keys.ArrowDown)z++;const l=Math.hypot(x,z);if(l>1)x/=l,z/=l;const c=Math.cos(yaw),s=Math.sin(yaw);return{x:x*c+z*s,z:-x*s+z*c,jump:!!(keys.Space||jb)}}
+function input(){let x=mx,z=my;if(keys.KeyD)x++;if(keys.KeyA)x--;if(keys.KeyW||keys.ArrowUp)z--;if(keys.KeyS||keys.ArrowDown)z++;const l=Math.hypot(x,z);if(l>1)x/=l,z/=l;const c=Math.cos(yaw),s=Math.sin(yaw);return{x:x*c+z*s,z:-x*s+z*c,jump:!!(keys.Space||jb||tap)}}
 
 function tick(){
-  prev=[...S.p];const I=input();step(W,S,I);
-  if(S.ev==='die')return die();if(S.ev){SFX[S.ev]?.();if(S.ev==='land'||S.ev==='boing')sq=.2;if(S.ev==='boing')burst(S.p[0],S.p[1],S.p[2],'#ff9dc4',8,3);if(S.ev==='ring')burst(S.p[0],S.p[1]+.9,S.p[2],'#7feaff',12,4);
+  prev=[...S.p];const I=input();tap=false;step(W,S,I);
+  if(S.ev==='die')return die();if(S.ev){SFX[S.ev]?.();if(S.ev==='land'||S.ev==='boing')sq=.2;if(S.ev==='boing')burst(S.p[0],S.p[1],S.p[2],'#ff9dc4',8,3);if(S.ev==='shot'){S.on.at=S.t;burst(S.p[0],S.p[1],S.p[2],'#ffe14a',10,4)}if(S.ev==='swim')burst(S.p[0],S.p[1]+.3,S.p[2],'#e6fbff',8,3);if(S.ev==='ring')burst(S.p[0],S.p[1]+.9,S.p[2],'#7feaff',12,4);
     if(S.ev==='key'){const n=Object.keys(S.ks).length;toast('Anahtarı aldın, kapı açıldı!',2);burst(S.p[0],S.p[1]+1,S.p[2],'#ffc531',14)}}
+  if(W.chase&&S.run&&(S.t*2.2|0)!==((S.t-DT)*2.2|0)){along(W,S.cz,o3);SFX.boom(Math.max(.01,.13-Math.hypot(o3[0]-S.p[0],o3[1]-S.p[1],o3[2]-S.p[2])*.01))}   // heavy steps behind you
   time+=DT;const b=S.g;if(S.on&&S.on.pi>best)best=S.on.pi;
   if(b){
     if(b.fl.includes('c')&&b.pi>(cp.pi||0)){cp=b;b.flag.material.color.set('#ffc531');SFX.cp();toast('Kayıt noktası!',1.4);progress()}
     if(b.fl.includes('e'))return win()}
   W.gems.forEach((g,i)=>{if(!got[i]&&Math.hypot(g.x-S.p[0],g.y-S.p[1]-.8,g.z-S.p[2])<1){got[i]=true;world.gems[i].visible=false;SFX.gem();burst(g.x,g.y,g.z,'#39e6c8',14)}});
 }
-const lerpA=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k,o3=[0,0,0];
+const lerpA=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k,o3=[0,0,0],o4=[0,0,0],D0=new T.Object3D(),D1=new T.Object3D(),M0=new T.Matrix4();
+const put3=(m,i)=>{D1.updateMatrix();m.setMatrixAt(i,M0.multiplyMatrices(D0.matrix,D1.matrix))};   // part of a fish or a bird
 let lt=performance.now(),orb=0,slowN=-40,slowT=0,before=0,settled=false;
 // Every 90 frames of play: too slow -> one step down. If a step doesn't help (e.g. the phone caps the frame rate), take it back and stop.
 function pace(ms){if(settled||mode!=='play'||document.hidden||ms>250){slowN=-40;slowT=0;return}
@@ -734,7 +1161,7 @@ function render(dt,T0){
   for(const b of W.P){const o=b.o;if(b.mv){pos(b,t,o3);o.position.set(...o3)}
     if(b.ty==='k'){const c=S.cr[b.id],a=c===undefined?9:t-c;if(a<.65)o.position.set(b.x+(Math.random()-.5)*.07,b.y,b.z+(Math.random()-.5)*.07);else if(a<3.2){if(o.visible&&a<1)burst(b.x,b.y,b.z,'#c98f4e',10,3);o.visible=false}else{o.visible=true;o.position.set(b.x,b.y,b.z)}}
     if(b.ty==='A'||b.ty==='B'){const f=blinkFrac(b,t),on=f<.66;o.castShadow=on;o.material.opacity=on?(f>.5&&(f*40|0)%2?.45:1):.12}
-    if(b.ty==='G'){b.up=S.ks[b.gi]?Math.min(1,(b.up||0)+dt*1.8):0;o.visible=b.up<1;o.position.y=b.y+b.up*3.6}
+    if(b.ty==='G'){b.up=S.ks[b.gi]?Math.min(1,(b.up||0)+dt*1.8):0;o.visible=b.up<1;o.position.y=b.y+b.up*(b.hy*2+.1)}
     if(b.flag&&b.fl.includes('e'))b.flag.scale.x=1+Math.sin(T0*5)*.08}
   for(const {b,s} of world.spikes){const f=spikeFrac(b,t),e=f<.5?0:f<.61?.3:f<.64?.3+(f-.61)/.03*.7:f<.94?1:f<.98?(.98-f)/.04:0;s.position.y=b.y+.2+e*.56}
   for(const s of world.scroll){s.t.offset.x=-s.d[0]*t*s.v%1;s.t.offset.y=s.d[1]*t*s.v%1}
@@ -742,6 +1169,19 @@ function render(dt,T0){
   for(const {r,o} of world.rings){const u=t-(S.rt[r.id]??-9),p=u<.35?1+Math.sin(u/.35*Math.PI)*.35:1+Math.sin(T0*3+r.id)*.04;o.scale.setScalar(p)}
   for(const {h,o} of world.bars)o.rotation.y=-(t*h.w+h.ph);
   for(const {h,o,ax} of world.balls)o.quaternion.setFromAxisAngle(ax,-h.A*Math.sin(t*h.w+h.ph));
+  for(const [i,m] of world.swap.entries())if(m){const on=(S.sw&1)===i,w=on?1:.17;m.opacity+=(w-m.opacity)*Math.min(1,dt*18)}
+  for(const b of world.launch){const u=t-(b.at??-9);b.o.scale.y=u<.3&&u>=0?1+Math.sin(u/.3*Math.PI)*.5:1}
+  for(const {b,m,g} of world.hidden){const d=Math.hypot(Math.max(0,Math.abs(x-b.x)-b.hx),Math.max(0,Math.abs(z-b.z)-b.hz),(y-b.y-b.hy)*.6),v=mode==='menu'?1:Math.max(0,Math.min(1,(5.2-d)/1.6));b.o.visible=v>.02;b.o.castShadow=v>.6;for(const k of m)k.opacity=v;g.visible=v<.7;g.rotation.y=T0*2;g.scale.setScalar(.7+Math.sin(T0*4+b.id)*.4)}
+  for(const {r,h} of world.ropes){const k=S.zip===r?Math.min(1,S.zu/r.len):0;h.position.set(r.a[0]+(r.e[0]-r.a[0])*k,r.a[1]+(r.e[1]-r.a[1])*k,r.a[2]+(r.e[2]-r.a[2])*k)}
+  for(const {h,k,q} of world.shots){const u=shotAt(h,t),a=u===null?-1:(u*h.s+h.R)/h.v;q.visible=u!==null;if(u!==null){q.position.set(h.x+h.r[0]*u,h.y,h.z+h.r[1]*u);q.rotation.set(t*7,t*5,0)}k.position.z=a>=0&&a<.25?-.35*(1-a/.25):0}
+  for(const {h,f} of world.fires){const a=fireFrac(h,t),e=a<.4?0:a<.56?.12+(a-.4)*.5:a<.97?1:0;f.forEach((c,i)=>{const s=e*(.82+Math.sin(T0*17+i*2.1)*.18);c.visible=e>0;c.scale.set(.5+e*.5,Math.max(.01,s),.5+e*.5);c.position.y=1.25*s})}
+  if(world.flock){const {body,wing,list,w}=world.flock;list.forEach(([cx,cy,cz,r,v,a,k],i)=>{const q=a+T0*v,f=Math.sin(T0*(w===1?9:7)+i);D0.position.set(cx+Math.cos(q)*r,cy+Math.sin(T0*.7+i)*.5,cz+Math.sin(q)*r);if(D0.position.distanceToSquared(cam.position)<20)k=0;   // never right in front of the camera
+      D0.rotation.set(0,-q+(v>0?0:Math.PI),0);D0.updateMatrix();
+      if(w===1){D1.position.set(0,0,0);D1.rotation.set(0,0,0);D1.scale.set(.2*k,.4*k,.75*k);put3(body,i);D1.position.set(0,0,-.5*k);D1.rotation.set(0,f*.6,0);D1.scale.set(.07*k,.42*k,.34*k);put3(wing,i)}
+      else{D1.position.set(0,0,0);D1.rotation.set(0,0,0);D1.scale.set(.22*k,.2*k,.6*k);put3(body,i);for(const s of[0,1]){const e=s?1:-1;D1.rotation.set(0,0,e*f*.6);D1.position.set(e*.48*k*Math.cos(f*.6),Math.sin(f*.6)*.48*k,0);D1.scale.set(.9*k,.05*k,.36*k);put3(wing,i*2+s)}}});body.instanceMatrix.needsUpdate=wing.instanceMatrix.needsUpdate=true}
+  if(world.big){const B=world.big,c=S.cz??W.arc[S.cpi]-10;along(W,c,o3);along(W,c+.8,o4);const w=Math.atan2(-(o4[0]-o3[0]),-(o4[2]-o3[2]));B.yaw=B.yaw===null?w:lerpA(B.yaw,w,Math.min(1,dt*6));B.o.position.set(o3[0],o3[1]+(B.kind==='ball'?.55:.3+Math.sin(T0*3)*.2),o3[2]);B.o.rotation.y=B.yaw;
+    if(B.kind==='ball')B.neck[0].rotation.x=-c/1.7;else if(B.kind==='ghost'){B.neck.forEach((k,i)=>{k.position.y=(i<3?-1:.3)+Math.sin(T0*6+i*1.7)*.14});B.jaw.scale.y=1+Math.sin(T0*5)*.5}
+    else{B.jaw.rotation.x=.18+Math.sin(T0*7)*.16;let px=o3[0],pz=o3[2];B.neck.forEach((g,i)=>{along(W,c-1.15-i*.95,o4);g.position.set(o4[0],o4[1]+.2+Math.sin(T0*3-i*.7)*.25,o4[2]);g.rotation.y=Math.atan2(-(px-o4[0]),-(pz-o4[2]));px=o4[0];pz=o4[2];if(g.wl){const f=Math.sin(T0*6)*.55;g.wl.rotation.z=-f;g.wr.rotation.z=f}})}}
   world.gems.forEach((o,i)=>{o.rotation.y=T0*2;o.position.y=W.gems[i].y+Math.sin(T0*3+i)*.1});
   world.keys.forEach((o,i)=>{o.visible=!S.ks[i];o.rotation.y=T0*2.2;o.position.y=W.keys[i].y+Math.sin(T0*3)*.08});
   if(world.clouds&&!calm)world.clouds.position.x=Math.sin(T0*.02)*30;
@@ -752,6 +1192,8 @@ function render(dt,T0){
   walk+=sp*dt*2.3;const air=mode==='play'&&!S.g,w=air?.9:Math.sin(walk)*Math.min(1,sp/4)*.95,cl=air&&S.cl,cw=Math.sin(y*4);
   parts.ll.rotation.x=cl?.5+cw*.4:w;parts.lr.rotation.x=cl?.5-cw*.4:-w*(air?.5:1);parts.al.rotation.x=cl?2.5+cw*.5:air?2.5:-w;parts.ar.rotation.x=cl?2.5-cw*.5:air?2.5:w;
   parts.al.rotation.z=air&&S.fan?-1:0;parts.ar.rotation.z=air&&S.fan?1:0;
+  if(air&&S.zip){parts.al.rotation.x=parts.ar.rotation.x=3.05;parts.ll.rotation.x=.5+Math.sin(T0*5)*.15;parts.lr.rotation.x=.25-Math.sin(T0*5)*.15}
+  else if(air&&W.swim&&!cl){const k=Math.sin(T0*9);parts.al.rotation.x=2.2+k*.5;parts.ar.rotation.x=2.2-k*.5;parts.ll.rotation.x=k*.6;parts.lr.rotation.x=-k*.6}
   if(mode==='win')parts.al.rotation.x=parts.ar.rotation.x=2.8;
   sq=Math.max(0,sq-dt);const q1=1-Math.sin(sq/.2*Math.PI)*.18;hero.scale.set(2-q1,q1,2-q1);
   hero.position.set(x,y+(mode==='win'?Math.abs(Math.sin(T0*6))*.4:0),z);hero.rotation.y=mode==='menu'?yaw+5.5:face;hero.visible=!dead&&!(fp&&mode==='play');
@@ -766,7 +1208,7 @@ function render(dt,T0){
     for(let d=.6;d<5.4;d+=.2)if(near.some(b=>{if(b.ty==='G')return 0;pos(b,t,o3);return Math.abs(x+dx*d-o3[0])<b.hx+.15&&Math.abs(ty+dy*d-o3[1])<b.hy+.15&&Math.abs(z+dz*d-o3[2])<b.hz+.15})){D=Math.max(.8,d-.2);break}
     camD+=(D-camD)*Math.min(1,dt*(D<camD?20:5));cam.position.set(x+dx*camD,ty+dy*camD,z+dz*camD);cam.lookAt(x,ty,z)}
   if(world.sky)world.sky.position.copy(cam.position);
-  if(world.fall){const {a,p,n,sp:v,ln,dx:h}=world.fall,c=cam.position,m=(q,c)=>c-18+(((q-c)%36)+36)%36;for(let i=0;i<n;i++){const X=m(a[i*3]+h*T0,c.x),Y=m(a[i*3+1]-v*T0,c.y),Z=m(a[i*3+2],c.z);if(ln){p[i*6]=p[i*6+3]=X;p[i*6+1]=Y;p[i*6+4]=Y+.8;p[i*6+2]=p[i*6+5]=Z}else{p[i*3]=X+(h?Math.sin(T0*2+i)*.6:0);p[i*3+1]=Y;p[i*3+2]=Z}}world.fall.o.geometry.attributes.position.needsUpdate=true}
+  if(world.fall){const {a,p,n,sp:v,ln,dx:h}=world.fall,c=cam.position,m=(q,c)=>c-18+(((q-c)%36)+36)%36;for(let i=0;i<n;i++){const X=m(a[i*3]+h*T0,c.x),Y=m(a[i*3+1]-v*T0,c.y),Z=m(a[i*3+2],c.z);if(ln){p[i*6]=p[i*6+3]=X;p[i*6+1]=Y;p[i*6+4]=Y+.8;p[i*6+2]=p[i*6+5]=Z}else{p[i*3]=X+(h?Math.sin(T0*2+i)*.6:world.fall.sway?Math.sin(T0*2+i)*.25:0);p[i*3+1]=Y;p[i*3+2]=Z}}world.fall.o.geometry.attributes.position.needsUpdate=true}
   sun.position.set(x+9,y+22,z+7);sun.target.position.set(x,y,z);
   if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;
   if(mode!=='menu'){const nk=W.keys.length,s=`${fmt(time)}   Elmas ${got.filter(Boolean).length}/${got.length}   Düşüş ${falls}${nk?`   Anahtar ${Object.keys(S.ks).length}/${nk}`:''}`;if($('stat').textContent!==s)$('stat').textContent=s;$('bar').firstChild.style.width=best/(W.path.length-1)*100+'%'}
